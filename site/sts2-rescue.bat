@@ -20,7 +20,7 @@ $BUCKETS = 'standard_stats', 'standard_stats_multiplayer', 'blitz_stats', 'blitz
 $ID_KEYS = 'id', 'character', 'ancient_id', 'encounter_id', 'enemy_id'
 $HAW = 'highest_ascension_won'
 $NEWEST = 27      # newest progress format this tool knows
-$OLDEST = 24      # oldest one it can bring up to date
+$OLDEST = 20      # oldest one it can bring up to date
 $CHAR = @{ IRONCLAD = '아이언클래드'; SILENT = '사일런트'; REGENT = '리젠트'; NECROBINDER = '네크로바인더'; DEFECT = '디펙트'; FOOL = '풀' }
 
 function Say($t, $c) { if ($c) { Write-Host $t -ForegroundColor $c } else { Write-Host $t } }
@@ -35,7 +35,10 @@ function Clone($v) {
   return , $v
 }
 
-# ---- format steps: the game's own ProgressSaveV24ToV25 .. V26ToV27 -----------------------------------------
+# ---- format steps: the game's own ProgressSaveV20ToV21 .. V26ToV27 -----------------------------------------
+# The order the game hands out its score unlocks in (EpochModel.AgnosticUnlocks).
+$UNLOCKS = @('COLORLESS1','RELIC1','POTION1','UNDERDOCKS','COLORLESS2','RELIC2','POTION2','ACT2_B','COLORLESS3','RELIC3','ACT3_B','COLORLESS4','RELIC4','EVENT1','COLORLESS5','RELIC5','EVENT2','EVENT3') | ForEach-Object { $_ + '_EPOCH' }
+$GONE = @('MONSTER.OSTY', 'MONSTER.PAELS_LEGION', 'MONSTER.BYRDPIP')
 function RenameIds($node, $map) {
   if (IsList $node) {
     for ($i = 0; $i -lt $node.Count; $i++) {
@@ -52,7 +55,31 @@ function RenameIds($node, $map) {
 function Migrate($data, $to) {
   $p = Clone $data
   for ($v = [int]$p['schema_version']; $v -lt $to; $v++) {
-    if ($v -eq 24) { $m = New-Object System.Collections.Hashtable; $m['CARD.RAPID_SHOT'] = 'CARD.TWIN_SHOT'; RenameIds $p $m }
+    if ($v -eq 21) {
+      if (IsList $p['enemy_stats']) {
+        $keep = New-Object System.Collections.ArrayList
+        foreach ($e in $p['enemy_stats']) { if (-not ((IsMap $e) -and ($GONE -ccontains $e['enemy_id']))) { [void]$keep.Add($e) } }
+        $p['enemy_stats'] = $keep.ToArray()
+      }
+    }
+    elseif ($v -eq 22) { $m = New-Object System.Collections.Hashtable; $m['CARD.SCARE'] = 'CARD.SIDESTEP'; RenameIds $p $m }
+    elseif ($v -eq 23) {
+      # Unlocks the score had already earned but the timeline never showed. The game stamps them with the moment it
+      # converts the file; the file's own latest date is used here so the same file always converts the same way.
+      $tu = $p['total_unlocks']
+      if ((IsList $p['epochs']) -and (($tu -is [int]) -or ($tu -is [long]))) {
+        $when = 0; $list = New-Object System.Collections.ArrayList
+        foreach ($e in $p['epochs']) { [void]$list.Add($e); if (IsMap $e) { $d = Num $e['obtain_date']; if ($d -gt $when) { $when = $d } } }
+        for ($i = 0; ($i -lt $tu) -and ($i -lt $UNLOCKS.Count); $i++) {
+          $found = $null
+          foreach ($e in $list) { if ((IsMap $e) -and ($e['id'] -ceq $UNLOCKS[$i])) { $found = $e; break } }
+          if ($null -eq $found) { $x = NewMap; $x['id'] = $UNLOCKS[$i]; $x['obtain_date'] = $when; $x['state'] = 'obtained_no_slot'; [void]$list.Add($x) }
+          elseif ($found['state'] -ceq 'not_obtained') { $found['state'] = 'obtained'; $found['obtain_date'] = $when }
+        }
+        $p['epochs'] = $list.ToArray()
+      }
+    }
+    elseif ($v -eq 24) { $m = New-Object System.Collections.Hashtable; $m['CARD.RAPID_SHOT'] = 'CARD.TWIN_SHOT'; RenameIds $p $m }
     elseif ($v -eq 25) { foreach ($c in $p['character_stats']) { $m = Num $c['max_ascension']; if ($m -eq 10) { $c[$HAW] = 10 } else { $c[$HAW] = [Math]::Max($m - 1, 0) } } }
     elseif ($v -eq 26) {
       foreach ($c in $p['character_stats']) {
@@ -195,6 +222,60 @@ function Candidate($runs, $schema, $mig, $id, $src) {
   return [pscustomobject]@{ Ch = $ch; Base = $base; Added = $added; W = $t.w; L = $t.l; N = ($t.w + $t.l) }
 }
 
+# ---- what the runs show the player has seen ----------------------------------------------------------------
+$RENAMED = New-Object System.Collections.Hashtable
+$RENAMED['CARD.PREPARE'] = 'CARD.PREPARED'; $RENAMED['CARD.SCARE'] = 'CARD.SIDESTEP'; $RENAMED['CARD.RAPID_SHOT'] = 'CARD.TWIN_SHOT'
+$SEENRX = New-Object System.Text.RegularExpressions.Regex('"((CARD|RELIC|POTION)\.[^"\\]+)"')
+# Looks for the ids in the text form of a piece of the run: walking it value by value is far too slow here.
+function SeenIn($v, $out) {
+  foreach ($m in $SEENRX.Matches($ser.Serialize($v))) {
+    $id = $m.Groups[1].Value
+    if ($RENAMED.ContainsKey($id)) { $id = $RENAMED[$id] }
+    if ($m.Groups[2].Value -ceq 'CARD') { $out.cards[$id] = 1 } elseif ($m.Groups[2].Value -ceq 'RELIC') { $out.relics[$id] = 1 } else { $out.potions[$id] = 1 }
+  }
+}
+# Acts and events follow the game's own end-of-run rule exactly. Cards, relics and potions are marked by the game the
+# moment they are drawn on screen, which a run file does not record; what it does record (the deck, what was offered,
+# bought, used) is a part of that. The options an ancient offers are left out: the ones not taken were never marked.
+function SeenInRun($d, $me, $out) {
+  $acts = @(); if (IsList $d['acts']) { $acts = $d['acts'] }
+  $hist = @(); if (IsList $d['map_point_history']) { $hist = $d['map_point_history'] }
+  for ($i = 0; ($i -lt $hist.Count) -and ($i -lt $acts.Count); $i++) { $a = $acts[$i]; if (IsMap $a) { $a = $a['id'] }; if ($a -is [string]) { $out.acts[$a] = 1 } }
+  SeenIn $me $out
+  $mine = [string]$me['id']; $own = New-Object System.Collections.ArrayList
+  foreach ($act in $hist) {
+    if (-not (IsList $act)) { continue }
+    foreach ($pt in $act) {
+      if (-not (IsMap $pt)) { continue }
+      $ev = $null
+      if (IsList $pt['rooms']) { foreach ($r in $pt['rooms']) { if ((IsMap $r) -and ($r['room_type'] -ceq 'event')) { $ev = $r['model_id']; break } } }
+      elseif ((IsList $pt['room_types']) -and ($pt['room_types'] -ccontains 'event')) { $ev = $pt['model_id'] }
+      if (($ev -is [string]) -and $ev.StartsWith('EVENT.', [StringComparison]::Ordinal)) { $out.events[$ev] = 1 }
+      if (IsList $pt['player_stats']) {
+        foreach ($st in $pt['player_stats']) {
+          if ((IsMap $st) -and ([string]$st['player_id'] -eq $mine)) { [void]$own.Add($st) }
+        }
+      }
+    }
+  }
+  if ($own.Count -gt 0) { SeenIn $own $out }
+}
+# Puts what the runs show into the lists of the woven file; returns a line saying what was new, or ''.
+function AddSeen($runs, $progress) {
+  $out = @{}; foreach ($k in 'cards', 'relics', 'potions', 'events', 'acts') { $out[$k] = New-Object System.Collections.Hashtable }
+  foreach ($r in $runs) { if ($null -ne $r.Who) { SeenInRun $r.Data $r.Who $out } }
+  $parts = New-Object System.Collections.ArrayList
+  foreach ($spec in @(@('cards', 'discovered_cards', '카드', '장'), @('relics', 'discovered_relics', '유물', '개'), @('potions', 'discovered_potions', '포션', '개'), @('events', 'discovered_events', '이벤트', '개'), @('acts', 'discovered_acts', '막', '개'))) {
+    $list = New-Object System.Collections.ArrayList; $have = New-Object System.Collections.Hashtable
+    if (IsList $progress[$spec[1]]) { foreach ($x in $progress[$spec[1]]) { [void]$list.Add($x); if ($x -is [string]) { $have[$x] = 1 } } }
+    $new = [string[]]@($out[$spec[0]].Keys); [Array]::Sort($new, [StringComparer]::Ordinal); $n = 0
+    foreach ($id in $new) { if (-not $have.ContainsKey($id)) { [void]$list.Add($id); $n++ } }
+    if ($n -gt 0) { $progress[$spec[1]] = $list.ToArray(); [void]$parts.Add(('{0} {1}{2}' -f $spec[2], $n, $spec[3])) }
+  }
+  if ($parts.Count -eq 0) { return '' }
+  return '판 기록에서 도감에 빠져 있던 항목을 찾아 넣었습니다: ' + ($parts -join ', ')
+}
+
 function LooksEdited($p, $id, $schema) {
   foreach ($c in $p['character_stats']) {
     if ($c['id'] -cne $id) { continue }
@@ -211,6 +292,7 @@ function Weave($sources, $runs) {
   $progress = $null
   foreach ($s in $sources) { if ($null -eq $progress) { $progress = Clone ($mig[$s.Id]) } else { $progress = Overlay $progress ($mig[$s.Id]) '' } }
   $progress['schema_version'] = $schema
+  $global:RescueSeen = AddSeen $runs $progress
   foreach ($out in $progress['character_stats']) {
     $id = $out['id']; $best = $null
     foreach ($s in $sources) {
@@ -315,7 +397,11 @@ function Gather($files, $account) {
         if ($d['players'].Count -eq 1) { $me = $d['players'][0] } else { foreach ($p in $d['players']) { if ([string]$p['id'] -eq $account) { $me = $p; break } } }
       }
       $char = $null; if ($null -ne $me) { $char = [string]$me['character'] }
-      [void]$runs.Add([pscustomobject]@{ Name = $name; Start = [long]($name.Split('.')[0]); Data = $d; Me = $me; Char = $char; File = $f })
+      # What a run shows the player has seen counts in every mode.
+      $who = $null
+      if ($d['players'].Count -eq 1) { $who = $d['players'][0] } else { foreach ($p in $d['players']) { if ([string]$p['id'] -eq $account) { $who = $p; break } } }
+      if (-not (IsMap $who)) { $who = $null }
+      [void]$runs.Add([pscustomobject]@{ Name = $name; Start = [long]($name.Split('.')[0]); Data = $d; Me = $me; Who = $who; Char = $char; File = $f })
       break
     }
   }
@@ -447,9 +533,10 @@ try {
           continue
         }
         if ($g.Sources.Count -eq 0) { continue }
-        $global:RescueEdited = $false
+        $global:RescueEdited = $false; $global:RescueSeen = ''
         if ($pack) { $result = $given } else { $result = Weave $g.Sources $g.Runs }
         if ($global:RescueEdited) { [void]$g.Notes.Add('손으로 고친 흔적이 있는 파일의 승패 기록은 쓰지 않았습니다.') }
+        if ($global:RescueSeen) { [void]$g.Notes.Add($global:RescueSeen) }
         $schema = [int]$result['schema_version']
         # Older game versions read the records from the character entry itself; newer ones skip these lines.
         if ($schema -ge 27) { foreach ($c in $result['character_stats']) { $std = $c['standard_stats']; if (IsMap $std) { foreach ($k in $FLAT) { if ($std.ContainsKey($k)) { $c[$k] = $std[$k] } } } } }

@@ -122,8 +122,26 @@ function renameIds(node, map) {
 }
 /** The newest progress format this page knows. */
 const NEWEST = 27;
-/** The game's own steps (ProgressSaveV24ToV25 .. V26ToV27). */
+/** The order the game hands out its score unlocks in (EpochModel.AgnosticUnlocks). */
+const UNLOCK_ORDER = ['COLORLESS1', 'RELIC1', 'POTION1', 'UNDERDOCKS', 'COLORLESS2', 'RELIC2', 'POTION2', 'ACT2_B', 'COLORLESS3', 'RELIC3', 'ACT3_B',
+  'COLORLESS4', 'RELIC4', 'EVENT1', 'COLORLESS5', 'RELIC5', 'EVENT2', 'EVENT3'].map(x => x + '_EPOCH');
+const GONE_ENEMIES = ['MONSTER.OSTY', 'MONSTER.PAELS_LEGION', 'MONSTER.BYRDPIP'];
+/** The game's own steps (ProgressSaveV20ToV21 .. V26ToV27). */
 const STEPS = {
+  20: p => { },
+  21: p => { if (Array.isArray(p.enemy_stats)) p.enemy_stats = p.enemy_stats.filter(e => !(isObj(e) && GONE_ENEMIES.includes(e.enemy_id))); },
+  22: p => { renameIds(p, { 'CARD.SCARE': 'CARD.SIDESTEP' }); },
+  23: p => {
+    // Unlocks the score had already earned but the timeline never showed. The game stamps them with the moment it
+    // converts the file; the file's own latest date is used here so that the same file always converts the same way.
+    if (!Array.isArray(p.epochs) || !Number.isInteger(p.total_unlocks)) return;
+    const when = p.epochs.reduce((m, e) => Math.max(m, isObj(e) ? num(e.obtain_date) : 0), 0);
+    for (let i = 0; i < Math.min(p.total_unlocks, UNLOCK_ORDER.length); i++) {
+      const e = p.epochs.find(x => isObj(x) && x.id === UNLOCK_ORDER[i]);
+      if (!e) p.epochs.push({ id: UNLOCK_ORDER[i], obtain_date: when, state: 'obtained_no_slot' });
+      else if (e.state === 'not_obtained') { e.state = 'obtained'; e.obtain_date = when; }
+    }
+  },
   24: p => { renameIds(p, { 'CARD.RAPID_SHOT': 'CARD.TWIN_SHOT' }); },
   25: p => { for (const c of p.character_stats) { const m = num(c.max_ascension); c[HAW] = m === 10 ? 10 : Math.max(m - 1, 0); } },
   26: p => { for (const c of p.character_stats) { const b = {}; for (const k of FLAT) { if (c[k] !== undefined && c[k] !== null) b[k] = c[k]; delete c[k]; } c.standard_stats = b; } },
@@ -181,6 +199,52 @@ function applyRun(ch, run, me, schema) {
     if (same) same.count = num(same.count) + 1; else b.badges.push({ count: 1, id: e.id, rarity: e.rarity });
   }
   setBucket(ch, name, b);
+}
+
+// ---- what the runs show the player has seen ----------------------------------------------------------------
+
+/** Ids the game has renamed since (SharedMigrationHelper). */
+const RENAMED = { 'CARD.PREPARE': 'CARD.PREPARED', 'CARD.SCARE': 'CARD.SIDESTEP', 'CARD.RAPID_SHOT': 'CARD.TWIN_SHOT' };
+const SEEN = [['cards', 'discovered_cards', 'CARD.', '카드', '장'], ['relics', 'discovered_relics', 'RELIC.', '유물', '개'], ['potions', 'discovered_potions', 'POTION.', '포션', '개'],
+  ['events', 'discovered_events', 'EVENT.', '이벤트', '개'], ['acts', 'discovered_acts', 'ACT.', '막', '개']];
+/**
+ * Adds to `out` what one run proves the player has met. Acts and events follow ProgressSaveManager.UpdateWithRunData
+ * exactly. Cards, relics and potions are marked by the game the moment they are drawn on screen, which a run file
+ * does not record; what it does record (the deck, what was offered, bought, used) is a part of that. The options an
+ * ancient offers are left out: they are kept as text keys, and the ones not taken were never marked.
+ */
+function seenInRun(run, account, out) {
+  const me = mine(run, account);
+  if (!me) return;
+  const acts = Array.isArray(run.acts) ? run.acts : [], hist = Array.isArray(run.map_point_history) ? run.map_point_history : [];
+  for (let i = 0; i < hist.length && i < acts.length; i++) { const id = isObj(acts[i]) ? acts[i].id : acts[i]; if (typeof id === 'string') out.acts.add(id); }
+  const walk = v => {
+    if (typeof v === 'string') { const id = RENAMED[v] || v; for (const [k, , prefix] of SEEN) if (k !== 'events' && k !== 'acts' && id.startsWith(prefix) && id.length > prefix.length) out[k].add(id); }
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (isObj(v)) {
+      for (const k of Object.keys(v)) walk(v[k]);
+    }
+  };
+  walk(me);
+  for (const act of hist) for (const point of Array.isArray(act) ? act : []) {
+    if (!isObj(point)) continue;
+    const room = Array.isArray(point.rooms) ? point.rooms.find(r => isObj(r) && r.room_type === 'event') : null;
+    const ev = room ? room.model_id : (Array.isArray(point.room_types) && point.room_types.includes('event') ? point.model_id : null);
+    if (typeof ev === 'string' && ev.startsWith('EVENT.')) out.events.add(ev);
+    for (const st of Array.isArray(point.player_stats) ? point.player_stats : []) if (isObj(st) && idStr(st.player_id) === idStr(me.id)) walk(st);
+  }
+}
+/** Puts what the runs show into the lists of the woven file. Returns how many of each were new. */
+function addSeen(state, progress) {
+  const out = { cards: new Set(), relics: new Set(), potions: new Set(), events: new Set(), acts: new Set() }, added = {};
+  for (const r of state.runs.values()) seenInRun(r.data, state.account, out);
+  for (const [k, field] of SEEN) {
+    const list = Array.isArray(progress[field]) ? progress[field] : (progress[field] = []);
+    const have = new Set(list);
+    added[k] = 0;
+    for (const id of [...out[k]].sort()) if (!have.has(id)) { list.push(id); added[k]++; }
+  }
+  return added;
 }
 
 // ---- joining -------------------------------------------------------------------------------------------------
@@ -283,6 +347,16 @@ function weave(state, choices) {
     return { key: g.key, name: g.name, unit: g.unit, pick: from ? pick : 'merge', merged: g.count(progress), cells: used.map(s => ({ source: s.id, value: g.count(migrated.get(s.id)) })) };
   });
 
+  // The picture book is topped up from the runs unless one file was picked to be taken as it is.
+  let fromRuns = null;
+  if ((choices.groups.seen || 'merge') === 'merge' && choices.seenFromRuns !== false) {
+    fromRuns = addSeen(state, progress);
+    const g = groups.find(x => x.key === 'seen'), spec = GROUPS.find(x => x.key === 'seen');
+    if (g) g.merged = spec.count(progress);
+    const parts = SEEN.filter(x => fromRuns[x[0]] > 0).map(x => `${x[3]} ${fromRuns[x[0]]}${x[4]}`);
+    if (parts.length) warnings.push('판 기록에서 도감에 빠져 있던 항목을 찾아 넣었습니다: ' + parts.join(', '));
+  }
+
   const rows = [], edited = new Set();
   for (const out of progress.character_stats) {
     const id = out.id, cells = [];
@@ -308,7 +382,7 @@ function weave(state, choices) {
     if (t.w + t.l > 0 || real.some(c => c.base.w + c.base.l > 0)) rows.push({ id, cells, replay, chosen: chosen.source, auto: best.source, total: t });
   }
   for (const s of used) if (edited.has(s.id)) warnings.push(`${s.label}: 게임이 쓴 것이 아닌, 손으로 고친 흔적이 있는 승패 기록이 있어 추천에서 뺐습니다. (이긴 기록은 있는데 최단 승리 시간이 없음)`);
-  return { progress, schema, rows, groups, warnings, used };
+  return { progress, schema, rows, groups, warnings, used, fromRuns };
 }
 
 // ---- export --------------------------------------------------------------------------------------------------
