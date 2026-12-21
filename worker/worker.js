@@ -2,6 +2,7 @@
 // The page packs the chosen folder in the browser (one gzip blob) and posts it here; it is kept in KV.
 // How long things stay before the store removes them by itself, in seconds.
 const KEEP_UPLOAD = 7 * 86400;   // received save folders, the answers sent with them, and the claim on a code
+const KEEP_MSG = 30 * 86400;     // messages from the contact page
 const KEEP_REPAIR = 86400;       // a repaired file waiting to be downloaded
 const MAX_BYTES = 24 * 1024 * 1024; // KV value limit is 25 MiB
 
@@ -278,18 +279,194 @@ ${files.map(f => `<a class="dl" href="/r/${code}/${f.v}"><button class="pick"><b
 복구 파일은 준비된 때부터 24시간 동안만 받을 수 있고, 그 뒤에는 자동으로 삭제됩니다.</small></div>
 </main></body></html>`;
 
+// ---- The contact page: a message to the maintainer without signing in ----
+// It is a page of its own, not a view of the recovery page: the recovery page is not allowed to send anything.
+const CONTACT = `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Contact us</title>
+${STYLE}
+<style>
+  textarea{font:inherit;width:100%;box-sizing:border-box;min-height:170px;resize:vertical;background:#1c2027;border:1px solid #39404b;border-radius:8px;color:inherit;padding:10px 12px;margin-top:6px}
+  label{display:block;margin-top:14px} label:first-child{margin-top:0}
+  input[type=text]{margin-top:6px}
+  a{color:#e0b85a}
+  .langs{float:right} .langs button{width:auto;margin:0 0 0 4px;padding:4px 10px;background:transparent;color:#a9a393;border-color:#39404b;font-weight:300}
+  .langs button[aria-pressed=true]{color:#e0b85a;border-color:#e0b85a}
+  #done b#code{font-size:26px;letter-spacing:3px}
+</style></head><body><main>
+<div class="langs"><button data-lang="ko">한국어</button><button data-lang="en">English</button><button data-lang="zh">中文</button></div>
+<h1 data-t="title"></h1>
+<p class="sub" data-t="sub"></p>
+
+<div class="box" id="form">
+<label for="m_text"><b data-t="l_text"></b></label>
+<textarea id="m_text" maxlength="5000"></textarea>
+<label for="m_reply"><b data-t="l_reply"></b> <span data-t="optional"></span></label>
+<input type="text" id="m_reply" maxlength="100" autocomplete="off">
+<small data-t="h_reply"></small>
+</div>
+
+<div class="box" id="logbox">
+<b data-t="l_log"></b> <span data-t="optional"></span>
+<p style="margin:8px 0 0" data-t="h_log"></p>
+<ol>
+  <li><span data-t="s1"></span> <code id="p1">%APPDATA%\\SlayTheSpire2\\logs</code><button class="ghost" id="copy" data-t="copy"></button></li>
+  <li data-t="s2"></li>
+</ol>
+<button class="pick" id="pick" style="text-align:center" data-t="pick"></button>
+<div class="log" id="logname"></div>
+<small data-t="h_mask"></small>
+</div>
+
+<div class="box" id="sendbox">
+<div id="ts"></div>
+<button id="send" data-t="send"></button>
+<div id="log" role="status"></div>
+</div>
+
+<div class="box" id="done" role="status"><span data-t="done"></span><br><b id="code"></b>
+<div class="keep" data-t="done2"></div></div>
+
+<div class="box"><small data-t="what"></small></div>
+<p><a href="/fix/" data-t="back"></a></p>
+<input type="file" id="file" accept=".log,.txt,text/plain" multiple hidden>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const SITEKEY = '__SITEKEY__';
+const L = {
+ko: { title: '문의하기', sub: '로그인 없이 301STUDIO에 바로 글을 남길 수 있습니다.', l_text: '내용', l_reply: '답장받을 곳', optional: '(선택)',
+  p_text: '어떤 일이 있었는지 적어 주세요. 게임 버전(정식/베타)과 쓰는 모드를 함께 적으면 도움이 됩니다.', p_reply: '이메일, 이름 혹은 닉네임',
+  h_reply: '적지 않으면 답장을 드릴 수 없습니다.', l_log: '게임 로그 붙이기',
+  h_log: '모드가 불러와지지 않거나 게임이 이상하게 동작할 때는 로그가 있으면 원인을 찾기 쉽습니다.',
+  s1: '아래 경로를 복사합니다.', s2: '아래 버튼을 누르고, 창 맨 위 주소 칸에 붙여 넣은 뒤 Enter를 누릅니다. <b>godot.log</b> 파일을 고릅니다.',
+  copy: '복사', copied: '복사됨', pick: '로그 파일 고르기', picked: '붙인 파일: {0} ({1}KB)', cut: ' · 너무 길어 앞과 뒤만 보냅니다',
+  notext: '글자로 된 로그 파일(.log, .txt)만 붙일 수 있습니다.',
+  h_mask: 'Windows 사용자 이름과 Steam 계정 번호는 보내기 전에 이 브라우저에서 ***로 가립니다. 다 가려지지 않을 수도 있습니다.',
+  send: '보내기', sending: '보내는 중…', need: '내용을 5자 이상 적거나 로그 파일을 붙여 주세요.', human: '위의 사람 확인을 먼저 마쳐 주세요.',
+  done: '보냈습니다. 문의 번호', done2: '답장받을 곳을 적지 않았다면, 글이나 쪽지로 이 번호를 알려 주세요.',
+  what: '<b>무엇이 전송되나요?</b> 보내기를 누르기 전에는 아무것도 전송되지 않습니다. 적은 내용과 답장받을 곳, 붙인 로그 파일만 전송됩니다.<br><b>어떻게 쓰이나요?</b> 관리자만 읽고, 답변과 문제 해결에만 씁니다. 30일 뒤 자동으로 삭제됩니다.<br><b>저장 파일을 보내려면</b> <a href="/fix/request">원격 복구 요청</a>을 이용해 주세요.',
+  back: '← 기록 복구로 돌아가기', fail: '보내지 못했습니다: ',
+  e_check: '사람 확인에 실패했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.', e_many: '오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 시도해 주세요.',
+  e_full: '접수함이 가득 찼습니다. 메일(301studio.games@gmail.com)로 보내 주세요.', e_big: '내용이 너무 깁니다.', e_empty: '내용이 비어 있습니다.',
+  e_blocked: '요청을 받을 수 없습니다. 문의: 301studio.games@gmail.com' },
+en: { title: 'Contact us', sub: 'Leave a message for 301STUDIO. No sign-in needed.', l_text: 'Message', l_reply: 'Where to reply', optional: '(optional)',
+  p_text: 'Tell us what happened. The game version (stable or beta) and the mods you use help a lot.', p_reply: 'Email address, name or nickname',
+  h_reply: 'Without this we cannot answer you.', l_log: 'Attach the game log',
+  h_log: 'When mods do not load or the game behaves strangely, the log makes the cause much easier to find.',
+  s1: 'Copy this path.', s2: 'Press the button below, paste the path into the address bar at the top of the window and press Enter. Choose <b>godot.log</b>.',
+  copy: 'Copy', copied: 'Copied', pick: 'Choose the log file', picked: 'Attached: {0} ({1} KB)', cut: ' · too long, only the start and the end are sent',
+  notext: 'Only text log files (.log, .txt) can be attached.',
+  h_mask: 'Your Windows user name and Steam account number are replaced with *** in this browser before sending. Some may slip through.',
+  send: 'Send', sending: 'Sending…', need: 'Write at least 5 characters or attach a log file.', human: 'Please finish the check above first.',
+  done: 'Sent. Your message number', done2: 'If you left no place to reply, tell us this number in a post or a message.',
+  what: '<b>What is sent?</b> Nothing is sent until you press Send. Only your message, where to reply, and the attached log file are sent.<br><b>How is it used?</b> Only the maintainer reads it, to answer you and fix the problem. It is deleted automatically after 30 days.<br><b>To send save files</b>, use <a href="/fix/request">Request remote recovery</a> (Korean).',
+  back: '← Back to Save Rescue', fail: 'Could not send: ',
+  e_check: 'The check failed. Reload the page and try again.', e_many: 'You have reached today\\'s limit. Please try again tomorrow.',
+  e_full: 'The inbox is full. Please email 301studio.games@gmail.com.', e_big: 'The message is too long.', e_empty: 'The message is empty.',
+  e_blocked: 'This request cannot be accepted. Contact: 301studio.games@gmail.com' },
+zh: { title: '联系我们', sub: '无需登录，直接给 301STUDIO 留言。', l_text: '内容', l_reply: '回复方式', optional: '（选填）',
+  p_text: '请写下发生了什么。同时写上游戏版本（正式版/测试版）和使用的模组会很有帮助。', p_reply: '邮箱、姓名或昵称',
+  h_reply: '不填写的话我们无法回复您。', l_log: '附上游戏日志',
+  h_log: '模组无法加载或游戏运行异常时，有日志更容易找到原因。',
+  s1: '复制下面的路径。', s2: '点击下面的按钮，把路径粘贴到窗口顶部的地址栏并按 Enter，然后选择 <b>godot.log</b> 文件。',
+  copy: '复制', copied: '已复制', pick: '选择日志文件', picked: '已附上：{0}（{1}KB）', cut: ' · 文件过长，只发送开头和结尾',
+  notext: '只能附上文本日志文件（.log、.txt）。',
+  h_mask: '发送前会在此浏览器中把 Windows 用户名和 Steam 账号编号替换为 ***，可能无法全部遮盖。',
+  send: '发送', sending: '发送中…', need: '请至少写 5 个字，或附上日志文件。', human: '请先完成上面的人机验证。',
+  done: '已发送。留言编号', done2: '如果没有填写回复方式，请在帖子或私信中告诉我们这个编号。',
+  what: '<b>会发送什么？</b>点击发送之前不会发送任何内容。只发送您填写的内容、回复方式和附上的日志文件。<br><b>如何使用？</b>只有管理员阅读，仅用于回复和解决问题。30 天后自动删除。<br><b>如需发送存档文件</b>，请使用<a href="/fix/request">远程恢复申请</a>（韩语）。',
+  back: '← 返回战绩恢复', fail: '发送失败：',
+  e_check: '人机验证失败。请刷新页面后重试。', e_many: '已超过今天可发送的次数，请明天再试。',
+  e_full: '收件箱已满，请发邮件至 301studio.games@gmail.com。', e_big: '内容过长。', e_empty: '内容为空。',
+  e_blocked: '无法接收此请求。联系：301studio.games@gmail.com' } };
+let lang = 'en';
+try { const s = localStorage.getItem('sts2-lang'); if (L[s]) lang = s; else throw 0; } catch (e) {
+  for (const l of navigator.languages || [navigator.language || '']) { const p = String(l).toLowerCase().slice(0, 2); if (L[p]) { lang = p; break; } }
+}
+const t = (k, ...a) => (L[lang][k] || k).replace(/\\{(\\d)\\}/g, (_, n) => a[n]);
+let human = '', pass = '', busy = false, log = '', logNote = null, status = null;
+function paint() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+  document.title = t('title');
+  document.querySelectorAll('[data-t]').forEach(e => { e.innerHTML = t(e.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  $('m_text').placeholder = t('p_text'); $('m_reply').placeholder = t('p_reply');
+  $('logname').textContent = logNote ? logNote() : '';
+  $('log').textContent = status ? status() : '';
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('sts2-lang', lang); } catch (e) {} paint(); });
+const say = f => { status = f; $('log').textContent = f ? f() : ''; };
+// Names that tell who the sender is are covered before anything leaves the browser.
+const mask = s => s.replace(/([A-Za-z]:[\\\\/]+Users[\\\\/]+)[^\\\\/\\r\\n"'<>|]+/gi, '$1***')
+  .replace(/(\\/(?:home|Users)\\/)[^\\/\\s"']+/g, '$1***').replace(/\\b7656119\\d{10}\\b/g, '7656119**********');
+const MAX_LOG = 1000000;
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('p1').textContent); $('copy').textContent = t('copied'); } catch (e) {} };
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const files = [...$('file').files].slice(0, 3); $('file').value = '';
+  if (!files.length) return;
+  let all = '', names = [];
+  for (const f of files) {
+    if (f.size > 30e6) continue;
+    const s = await f.text();
+    if (s.slice(0, 4000).includes('\\u0000')) { logNote = () => t('notext'); log = ''; paint(); return; }
+    all += (all ? '\\n' : '') + '===== ' + f.name + ' =====\\n' + s; names.push(f.name);
+  }
+  all = mask(all);
+  const cut = all.length > MAX_LOG;
+  if (cut) all = all.slice(0, 600000) + '\\n\\n[... cut ...]\\n\\n' + all.slice(-390000);
+  log = all; const kb = Math.ceil(all.length / 1024), shown = names.join(', ');
+  logNote = () => t('picked', shown, kb) + (cut ? t('cut') : '');
+  paint();
+};
+$('send').onclick = async () => {
+  if (busy) return;
+  const text = mask($('m_text').value.trim()), reply = $('m_reply').value.trim();
+  if (text.length < 5 && !log) return say(() => t('need'));
+  if (SITEKEY && !pass && !human) return say(() => t('human'));
+  busy = true; $('send').disabled = true; say(() => t('sending'));
+  const fail = j => { const k = 'e_' + (j.code || ''); throw new Error(L[lang][k] ? '\\u0001' + k : (j.error || 'error')); };
+  try {
+    if (SITEKEY && !pass) {
+      const r = await fetch('/contact/gate', { method: 'POST', body: human });
+      const j = await r.json().catch(() => ({}));
+      human = ''; try { turnstile.reset(); } catch (e) {}
+      if (!r.ok) fail(j);
+      pass = j.pass;
+    }
+    const r = await fetch('/contact/send', { method: 'POST', headers: { 'content-type': 'application/json', 'x-pass': pass },
+      body: JSON.stringify({ text, reply, log, lang }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { if (r.status === 403 && j.code === 'check') pass = ''; fail(j); }
+    $('code').textContent = j.id;
+    for (const id of ['form', 'logbox', 'sendbox']) $(id).style.display = 'none';
+    $('done').style.display = 'block'; $('done').scrollIntoView({ block: 'center' });
+  } catch (err) {
+    const m = err.message, key = m[0] === '\\u0001' ? m.slice(1) : '';
+    say(() => t('fail') + (key ? t(key) : m));
+  } finally { busy = false; $('send').disabled = false; }
+};
+paint();
+window.tsReady = () => turnstile.render('#ts', { sitekey: SITEKEY, theme: 'dark', language: lang === 'zh' ? 'zh-cn' : lang,
+  callback: x => { human = x; }, 'expired-callback': () => { human = ''; }, 'error-callback': () => { human = ''; } });
+if (SITEKEY) { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=tsReady'; sc.async = true; document.head.appendChild(sc); }
+</script></main></body></html>`;
+
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
 // ---- Guards against abuse of the request box ----
 // A sender is told apart by a one-way value made from the address and a secret; the address itself is never stored.
-const LIMIT = { codes: 3, parts: 12, infos: 5, gates: 20, misses: 10 };   // a day, except misses: an hour
+const LIMIT = { codes: 3, parts: 12, infos: 5, gates: 20, misses: 10, msgs: 5 };   // a day, except misses: an hour
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const whoOf = async (req, env) => (await sha(env.ADMIN_KEY + '|who|' + (req.headers.get('cf-connecting-ip') || '-'))).slice(0, 20);
 const day = () => new Date().toISOString().slice(0, 10), hour = () => new Date().toISOString().slice(0, 13);
 const seen = async (env, key) => Number(await env.DROP.get(key)) || 0;
-const bump = async (env, key, ttl) => { const n = (await seen(env, key)) + 1; await env.DROP.put(key, String(n), { expirationTtl: ttl }); return n; };
+const bump = async (env, key, ttl) => { const n = (await seen(env, key)) + 1; await env.DROP.put(key, String(n), ttl ? { expirationTtl: ttl } : {}); return n; };
 const BLOCKED = '요청을 받을 수 없습니다. 문의: 301studio.games@gmail.com', TOO_MANY = '오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 시도해 주세요.';
 // The pass a browser gets after the person check: good for an hour, for that sender only.
 const passFor = async (env, who, until) => until + '.' + (await sha(env.ADMIN_KEY + '|pass|' + who + '|' + until)).slice(0, 32);
@@ -333,22 +510,51 @@ export default {
       });
     }
 
+    if ((url.pathname === '/contact' || url.pathname === '/contact/') && req.method === 'GET') {
+      return new Response(CONTACT.replace('__SITEKEY__', env.TURNSTILE_SECRET ? (env.TURNSTILE_SITEKEY || '') : ''), {
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
+      });
+    }
+
     const who = await whoOf(req, env);
     const banned = () => env.DROP.get('ban:' + who);
     const needPass = async () => env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY && !(await passOk(env, who, req.headers.get('x-pass') || ''));
 
     // The person check: the page trades the answer of the widget for a pass that its uploads carry.
-    if (url.pathname === '/gate' && req.method === 'POST') {
-      if (k !== env.UPLOAD_KEY) return json({ error: '링크가 올바르지 않습니다' }, 403);
-      if (await banned()) return json({ error: BLOCKED }, 403);
-      if (await bump(env, 'rl:gate:' + who + ':' + day(), 86400) > LIMIT.gates) return json({ error: TOO_MANY }, 429);
+    // The contact page uses the same check; it is open to everyone, so it needs no link key.
+    const fromContact = url.pathname === '/contact/gate';
+    if ((url.pathname === '/gate' || fromContact) && req.method === 'POST') {
+      if (!fromContact && k !== env.UPLOAD_KEY) return json({ error: '링크가 올바르지 않습니다' }, 403);
+      if (await banned()) return json({ error: BLOCKED, code: 'blocked' }, 403);
+      if (await bump(env, 'rl:gate:' + who + ':' + day(), 86400) > LIMIT.gates) return json({ error: TOO_MANY, code: 'many' }, 429);
       if (!env.TURNSTILE_SECRET) return json({ pass: '' });
       const form = new FormData();
       form.append('secret', env.TURNSTILE_SECRET); form.append('response', (await req.text()).slice(0, 4000));
       form.append('remoteip', req.headers.get('cf-connecting-ip') || '');
       const v = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })).json().catch(() => ({}));
-      if (!v.success) return json({ error: '사람 확인에 실패했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.' }, 403);
+      if (!v.success) return json({ error: '사람 확인에 실패했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.', code: 'check' }, 403);
       return json({ pass: await passFor(env, who, Date.now() + 3600e3) });
+    }
+
+    // A message from the contact page: words, where to answer, and a game log if one was attached.
+    if (url.pathname === '/contact/send' && req.method === 'POST') {
+      if (await banned()) return json({ error: BLOCKED, code: 'blocked' }, 403);
+      if (await needPass()) return json({ error: '사람 확인이 필요합니다.', code: 'check' }, 403);
+      const raw = await req.text();
+      if (raw.length > 1200000) return json({ error: '내용이 너무 깁니다.', code: 'big' }, 413);
+      let b = null;
+      try { b = JSON.parse(raw); } catch { /* handled below */ }
+      if (!b || typeof b !== 'object') return json({ error: '형식 오류', code: 'empty' }, 400);
+      const str = (v, n) => (typeof v === 'string' ? v : '').slice(0, n);
+      const text = str(b.text, 5000).trim(), reply = str(b.reply, 100).trim(), log = str(b.log, 1100000);
+      if (text.length < 5 && !log.trim()) return json({ error: '내용이 비어 있습니다.', code: 'empty' }, 400);
+      if (await bump(env, 'rl:msg:' + who + ':' + day(), 86400) > LIMIT.msgs) return json({ error: TOO_MANY, code: 'many' }, 429);
+      if ((await env.DROP.list({ prefix: 'msg:' })).keys.length >= 300) return json({ error: '접수함이 가득 찼습니다.', code: 'full' }, 429);
+      const id = Array.from(crypto.getRandomValues(new Uint8Array(3)), x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+      const at = new Date().toISOString(), lang = ['ko', 'en', 'zh'].includes(b.lang) ? b.lang : '';
+      await env.DROP.put('msg:' + id, JSON.stringify({ at, lang, reply, text, log }),
+        { metadata: { at, who, lang, chars: text.length, log: log.length, reply: !!reply }, expirationTtl: KEEP_MSG });
+      return json({ id });
     }
 
     if (url.pathname === '/info' && req.method === 'POST') {
@@ -410,6 +616,8 @@ export default {
       if (dl[2]) {
         const { value, metadata } = await env.DROP.getWithMetadata('dl:' + dl[1] + ':' + dl[2], 'stream');
         if (!value) { await bump(env, missKey, 3600); return new Response('Not found', { status: 404 }); }
+        // Counted a day (Korean time) at a time: how many repaired files were fetched. The tool asks for both kinds.
+        try { await bump(env, 'n:dl:' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10)); } catch {}
         return new Response(value, { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-type': 'application/zip',
           'content-disposition': 'attachment; filename="' + (metadata?.name || 'sts2-recovery.zip') + '"' } });
       }
@@ -434,14 +642,17 @@ export default {
       }
       if (url.pathname === '/admin/counts') {
         // How many times the rescue tool was downloaded, a day (Korean time) at a time.
-        const rows = [];
-        let cursor;
-        do {
-          const page = await env.DROP.list({ prefix: 'n:bat:', cursor });
-          for (const key of page.keys) rows.push({ day: key.name.slice(6), downloads: Number(await env.DROP.get(key.name)) || 0 });
-          cursor = page.list_complete ? undefined : page.cursor;
-        } while (cursor);
-        return json(rows);
+        // downloads: the tool itself. repaired: repaired files fetched with a code (the tool fetches two for one recovery).
+        const days = {};
+        for (const [prefix, field] of [['n:bat:', 'downloads'], ['n:dl:', 'repaired']]) {
+          let cursor;
+          do {
+            const page = await env.DROP.list({ prefix, cursor });
+            for (const key of page.keys) (days[key.name.slice(prefix.length)] ||= { downloads: 0, repaired: 0 })[field] = Number(await env.DROP.get(key.name)) || 0;
+            cursor = page.list_complete ? undefined : page.cursor;
+          } while (cursor);
+        }
+        return json(Object.keys(days).sort().map(day => ({ day, ...days[day] })));
       }
       if (url.pathname === '/admin/dl-list') {
         return json((await env.DROP.list({ prefix: 'dl:' })).keys.map(x => ({ code: x.name.slice(3), ...x.metadata })));
@@ -457,7 +668,8 @@ export default {
       const id = url.searchParams.get('id') || '';
       // Blocking a sender: by the code of a request they sent. It ends by itself after seven days.
       if (url.pathname === '/admin/ban' && req.method === 'POST') {
-        const first = (await env.DROP.list({ prefix: 'up:' + id + '-' })).keys.find(x => x.metadata && x.metadata.who);
+        const first = (await env.DROP.list({ prefix: 'up:' + id + '-' })).keys.find(x => x.metadata && x.metadata.who)
+          || (await env.DROP.list({ prefix: 'msg:' + id })).keys.find(x => x.metadata && x.metadata.who);   // or the number of a message
         if (!first) return json({ error: 'no sender recorded for this code' }, 404);
         await env.DROP.put('ban:' + first.metadata.who, JSON.stringify({ code: id, at: new Date().toISOString() }), { expirationTtl: KEEP_UPLOAD });
         return json({ blocked: id });
@@ -472,6 +684,17 @@ export default {
         for (const x of (await env.DROP.list({ prefix: 'ban:' })).keys)
           if ((JSON.parse(await env.DROP.get(x.name) || '{}')).code === id) { await env.DROP.delete(x.name); n++; }
         return json({ unblocked: n });
+      }
+      if (url.pathname === '/admin/msgs') {
+        return json((await env.DROP.list({ prefix: 'msg:' })).keys.map(x => ({ id: x.name.slice(4), ...x.metadata, who: undefined })));
+      }
+      if (url.pathname === '/admin/msg') {
+        const v = await env.DROP.get('msg:' + id);
+        return v ? new Response(v, { headers: { 'content-type': 'application/json; charset=utf-8' } }) : json({ error: 'not found' }, 404);
+      }
+      if (url.pathname === '/admin/msg-delete' && req.method === 'POST') {
+        await env.DROP.delete('msg:' + id);
+        return json({ deleted: id });
       }
       if (url.pathname === '/admin/info') {
         const v = await env.DROP.get('info:' + id);
@@ -496,7 +719,7 @@ export default {
     if (url.pathname === '/fix') return Response.redirect(url.origin + '/fix/', 302);
     if (env.ASSETS && url.pathname.startsWith('/fix/') && req.method === 'GET') {
       // Each view of the recovery page has an address of its own (/fix/auto ...); all of them are the one page.
-      const view = /^\/fix\/(auto|code|manual|weave|how|source|terms|privacy|youth|rules)$/.test(url.pathname);
+      const view = /^\/fix\/(auto|code|manual|weave|done|how|source|terms|privacy|youth|rules)$/.test(url.pathname);
       let res = await env.ASSETS.fetch(view ? new Request(url.origin + '/fix/', req) : req);
       // A plain count of downloads of the rescue tool: a number per day, nothing about who. Never in the way of
       // the download itself. Two downloads in the same instant may be counted as one.

@@ -39,6 +39,8 @@ await env.DROP.put('dl:555555:beta', new ArrayBuffer(8), { metadata: { bytes: 8,
 check((await call('/r/555555', { ip: '5.5.5.5' })).status === 429, 'closed even for a right code');
 check((await call('/r/555555', { ip: '6.6.6.6' })).status === 200 && (await call('/r/555555/beta', { ip: '6.6.6.6' })).status === 200, 'a right code opens for someone else');
 check((await call('/r', { ip: '5.5.5.5' })).status === 200, 'the page that asks for the code still shows');
+const counted = await (await call('/admin/counts?a=a')).json();
+check(counted.length === 1 && counted[0].repaired === 1 && counted[0].downloads === 0, 'a repaired file fetched with a code is counted, a wrong code is not: ' + JSON.stringify(counted));
 
 const ban = await call('/admin/ban?a=a&id=333331', { method: 'POST' });
 check(ban.status === 200 && (await up('333332', good, { ip: '4.4.4.4' }))[0] === 403, 'a blocked sender is refused');
@@ -60,5 +62,30 @@ check((await up('444442', good, { ip: '7.7.7.7', headers: { 'x-pass': pass } }, 
 check((await up('444443', good, { headers: { 'x-pass': '9999999999999.' + '0'.repeat(32) } }, env2))[0] === 403, 'a made-up pass is refused');
 const page = await (await call('/?k=u', {}, env2)).text();
 check(page.includes("SITEKEY = 'k'") && (await (await call('/?k=u')).text()).includes("SITEKEY = ''"), 'the page gets the site key only when the check is on');
+
+// ---- the contact page ----
+const msg = async (b, o = {}, e = env) => { const r = await call('/contact/send', { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b), ip: '8.8.8.8', ...o }, e); return [r.status, await r.json().catch(() => ({}))]; };
+const cp = await (await call('/contact')).text();
+check(cp.includes('Contact us') && cp.includes("SITEKEY = ''") && (await (await call('/contact', {}, env2)).text()).includes("SITEKEY = 'k'"), 'the contact page opens without a key');
+const m1 = await msg({ text: 'mods do not load', reply: 'me@x', log: 'line1\nline2', lang: 'en' });
+const kept = JSON.parse((env.DROP.m.get('msg:' + m1[1].id) || {}).v || '{}');
+check(m1[0] === 200 && /^[0-9A-F]{6}$/.test(m1[1].id) && kept.text === 'mods do not load' && kept.reply === 'me@x' && kept.log === 'line1\nline2', 'a message is kept with its log');
+check(!JSON.stringify([...env.DROP.m]).includes('8.8.8.8'), 'the address of a message sender is stored nowhere');
+check((await msg({ text: 'hi' }))[0] === 400 && (await msg('not json'))[0] === 400 && (await msg({ text: 5, log: {} }))[0] === 400, 'empty or malformed messages are refused');
+check((await msg({ text: '', log: 'only a log here' }, { ip: '8.8.4.4' }))[0] === 200, 'a log alone is enough');
+check((await msg({ text: 'x'.repeat(1300000) }, { ip: '8.8.4.4' }))[0] === 413, 'an oversized message is refused');
+check(JSON.parse(env.DROP.m.get('msg:' + (await msg({ text: 'y'.repeat(9000), reply: 'z'.repeat(500) }, { ip: '8.8.4.5' }))[1].id).v).text.length === 5000, 'long fields are cut');
+const many = []; for (let i = 0; i < 6; i++) many.push((await msg({ text: 'again ' + i }, { ip: '9.9.9.9' }))[0]);
+check(many.slice(0, 5).every(x => x === 200) && many[5] === 429, 'the sixth message on one day is refused: ' + many.join(' '));
+check((await msg({ text: 'needs the check' }, {}, env2))[0] === 403, 'with the check on, a message without a pass is refused');
+const g2 = await (await call('/contact/gate', { method: 'POST', body: 'good', ip: '8.8.8.8' }, env2)).json();
+check((await msg({ text: 'with a pass' }, { headers: { 'x-pass': g2.pass } }, env2))[0] === 200, 'the contact page gets a pass without a link key, and it works');
+check((await call('/gate', { method: 'POST', body: 'good' }, env2)).status === 403, 'the request box still needs its link key for a pass');
+const listed = await (await call('/admin/msgs?a=a')).json();
+check(listed.some(x => x.id === m1[1].id && x.reply === true && x.log === 11 && !('who' in x && x.who)) && (await call('/admin/msgs?a=wrong')).status === 404, 'the maintainer can list messages; nobody else');
+check((await (await call('/admin/msg?a=a&id=' + m1[1].id)).json()).text === 'mods do not load', 'and read one');
+check((await call('/admin/ban?a=a&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await msg({ text: 'me again' }))[0] === 403, 'a sender can be blocked by a message number');
+await call('/admin/unban?a=a&id=' + m1[1].id, { method: 'POST' });
+check((await call('/admin/msg-delete?a=a&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await call('/admin/msg?a=a&id=' + m1[1].id)).status === 404, 'and a message can be deleted');
 globalThis.fetch = realFetch;
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

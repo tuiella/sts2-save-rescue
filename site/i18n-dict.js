@@ -943,5 +943,13 @@ const I18N_DICT = {
 "버전을 자주 바꾼다면 <a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">버전 지킴이 모드</a>를 구독해 두세요. 베타와 정식 버전을 오가도 승패 기록이 지워지지 않습니다.": [
 "If you switch versions often, subscribe to the <a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">Version Save Keeper mod</a>. Your win/loss record stays when you move between the beta and the stable version.",
 "如果经常切换版本，请订阅<a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">“版本存档守护”模组</a>。在测试版和正式版之间切换时，胜负记录不会被清空。"
+],
+"시행일 2026년 12월 22일": [
+"Effective 22 December 2026",
+"自 2026 年 12 月 22 日起施行"
+],
+"<a href=\"/contact\">Contact us</a> 화면에서 로그인 없이 글을 보낼 수 있습니다. 이때 적은 내용과 답장받을 곳(적었다면), 붙인 게임 로그를 받습니다. 로그에 들어 있는 Windows 사용자 이름과 Steam 계정 번호는 보내기 전에 가립니다. 관리자만 읽고 답변과 문제 해결에만 쓰며, 30일 뒤 자동으로 삭제됩니다. 이 화면도 Cloudflare Turnstile을 쓰고, 악용 방지를 위한 값은 4번과 같이 다룹니다.": [
+"You can send a message without signing in on the <a href=\"/contact\">Contact us</a> page. We then receive what you wrote, where to reply (if you gave it), and the game log you attached. Your Windows user name and Steam account number in the log are covered before sending. Only the maintainer reads it, only to answer you and fix the problem, and it is deleted automatically after 30 days. That page also uses Cloudflare Turnstile, and the value kept to prevent abuse is handled as described in section 4.",
+"您可以在 <a href=\"/contact\">Contact us</a> 页面无需登录直接留言。届时我们会收到您填写的内容、回复方式（如有填写）以及附上的游戏日志。日志中的 Windows 用户名和 Steam 账号编号会在发送前被遮盖。只有管理员阅读，仅用于回复和解决问题，30 天后自动删除。该页面同样使用 Cloudflare Turnstile，防滥用的值按第 4 条处理。"
 ]
 };
