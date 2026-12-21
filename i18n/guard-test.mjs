@@ -1,0 +1,64 @@
+// node guard-test.mjs : the guards of the request box, run against a pretend store.
+import { pathToFileURL } from 'url';
+const w = (await import(pathToFileURL(process.argv[2]).href)).default;
+const kv = () => { const m = new Map(); return { m,
+  get: async (k, t) => m.has(k) ? (t === 'arrayBuffer' ? m.get(k).v : m.get(k).v) : null,
+  getWithMetadata: async k => m.has(k) ? { value: m.get(k).v, metadata: m.get(k).meta } : { value: null },
+  put: async (k, v, o = {}) => void m.set(k, { v, meta: o.metadata }),
+  delete: async k => void m.delete(k),
+  list: async ({ prefix }) => ({ keys: [...m].filter(([k]) => k.startsWith(prefix)).map(([k, x]) => ({ name: k, metadata: x.meta })), list_complete: true }) }; };
+let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails++; };
+const pack = async (path, marker = 'PDR1') => { const e = new TextEncoder(), p = e.encode(path), h = new DataView(new ArrayBuffer(16));
+  h.setUint32(0, p.length, true); h.setFloat64(4, 1, true); h.setUint32(12, 5, true);
+  return new Response(new Blob([e.encode(marker), new Uint8Array(h.buffer), p, e.encode('hello')]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); };
+const env = { DROP: kv(), UPLOAD_KEY: 'u', ADMIN_KEY: 'a', MAX_UPLOADS: '60' };
+const call = (path, { ip = '1.1.1.1', method = 'GET', body, headers = {} } = {}, e = env) =>
+  w.answer(new Request('https://x' + path, { method, body, headers: { 'cf-connecting-ip': ip, ...headers } }), e);
+const up = async (code, body, o = {}, e = env) => { const r = await call('/up?k=u', { method: 'POST', body, ...o, headers: { 'x-group': code, 'x-own': o.own || 'a'.repeat(24), 'x-part': String(o.part || 1), ...(o.headers || {}) } }, e); return [r.status, (await r.json()).error || '']; };
+const good = await pack('SlayTheSpire2/steam/1/profile1/saves/progress.save');
+
+check((await up('111111', good))[0] === 200, 'a real save folder is accepted');
+check((await up('111112', new TextEncoder().encode('just some junk that is long enough to pass').buffer, { ip: '2.2.2.2' }))[0] === 400, 'junk bytes are refused');
+check((await up('111113', await pack('Photos/cat.jpg'), { ip: '2.2.2.2' }))[0] === 400, 'a package of other files is refused');
+check((await up('111114', await pack('SlayTheSpire2/x', 'ZZZZ'), { ip: '2.2.2.2' }))[0] === 400, 'a wrong marker is refused');
+check(![...env.DROP.m.keys()].some(k => k.startsWith('own:11111') && k !== 'own:111111'), 'refused uploads claim no code');
+check(env.DROP.m.get('up:111111-01').meta.who.length === 20 && !JSON.stringify([...env.DROP.m]).includes('1.1.1.1'), 'the address itself is stored nowhere');
+check((await up('111111', good, { own: 'b'.repeat(24), ip: '3.3.3.3' }))[0] === 409, 'a code in use cannot be taken by someone else');
+for (const c of ['222221', '222222']) await up(c, good);
+const r4 = await up('222223', good);
+check(r4[0] === 429, 'a fourth code on one day is refused: ' + r4[1]);
+check((await up('333331', good, { ip: '4.4.4.4' }))[0] === 200, 'another sender is not affected');
+for (let i = 2; i <= 10; i++) await up('111111', good, { part: i });
+const before = [...env.DROP.m.keys()].filter(k => k.startsWith('up:')).length;
+const r13 = await up('111111', good, { part: 30 });
+check(r13[0] === 429 && [...env.DROP.m.keys()].filter(k => k.startsWith('up:')).length === before, 'the 13th part on one day is refused (had ' + before + ')');
+
+const misses = []; for (let i = 0; i < 12; i++) misses.push((await call('/r/' + (900000 + i), { ip: '5.5.5.5' })).status);
+check(misses.slice(0, 10).every(s => s === 404) && misses[10] === 429 && misses[11] === 429, 'ten wrong codes, then the door closes: ' + misses.join(' '));
+await env.DROP.put('dl:555555:beta', new ArrayBuffer(8), { metadata: { bytes: 8, name: 'x.zip' } });
+check((await call('/r/555555', { ip: '5.5.5.5' })).status === 429, 'closed even for a right code');
+check((await call('/r/555555', { ip: '6.6.6.6' })).status === 200 && (await call('/r/555555/beta', { ip: '6.6.6.6' })).status === 200, 'a right code opens for someone else');
+check((await call('/r', { ip: '5.5.5.5' })).status === 200, 'the page that asks for the code still shows');
+
+const ban = await call('/admin/ban?a=a&id=333331', { method: 'POST' });
+check(ban.status === 200 && (await up('333332', good, { ip: '4.4.4.4' }))[0] === 403, 'a blocked sender is refused');
+check((await (await call('/admin/bans?a=a')).json())[0].code === '333331', 'the block is listed by its code');
+await call('/admin/unban?a=a&id=333331', { method: 'POST' });
+check((await up('333332', good, { ip: '4.4.4.4' }))[0] === 200, 'and accepted again once unblocked');
+check((await call('/admin/ban?id=333331', { method: 'POST' })).status === 404, 'blocking needs the admin key');
+
+// With the person check switched on
+const env2 = { ...env, DROP: kv(), TURNSTILE_SECRET: 's', TURNSTILE_SITEKEY: 'k' };
+const realFetch = globalThis.fetch; let verdict = false;
+globalThis.fetch = async () => new Response(JSON.stringify({ success: verdict }));
+check((await up('444441', good, {}, env2))[0] === 403, 'no pass, no upload');
+check((await call('/gate?k=u', { method: 'POST', body: 'bad' }, env2)).status === 403, 'a failed check gives no pass');
+verdict = true;
+const pass = (await (await call('/gate?k=u', { method: 'POST', body: 'tok' }, env2)).json()).pass;
+check((await up('444441', good, { headers: { 'x-pass': pass } }, env2))[0] === 200, 'with a pass the upload goes through');
+check((await up('444442', good, { ip: '7.7.7.7', headers: { 'x-pass': pass } }, env2))[0] === 403, 'a pass does not work for another sender');
+check((await up('444443', good, { headers: { 'x-pass': '9999999999999.' + '0'.repeat(32) } }, env2))[0] === 403, 'a made-up pass is refused');
+const page = await (await call('/?k=u', {}, env2)).text();
+check(page.includes("SITEKEY = 'k'") && (await (await call('/?k=u')).text()).includes("SITEKEY = ''"), 'the page gets the site key only when the check is on');
+globalThis.fetch = realFetch;
+console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

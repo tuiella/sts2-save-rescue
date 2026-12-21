@@ -89,6 +89,7 @@ const PAGE = `<!doctype html>
   style="text-align:center;letter-spacing:4px;font-weight:700;font-size:20px">
 <small>직접 정한 이 숫자로 나중에 복구 파일을 내려받습니다. 생일이나 123456처럼 남이 맞히기 쉬운 숫자는 피해 주세요.</small>
 <input type="text" id="f_nick" maxlength="30" placeholder="닉네임 (누구 것인지 구분용, 선택)">
+<div id="ts" style="margin-top:10px"></div>
 <button id="send" disabled>보내기</button>
 <small id="hint"></small>
 <progress id="bar" max="1" value="0"></progress>
@@ -117,7 +118,8 @@ const KEY = new URLSearchParams(location.search).get('k') || '';
 const $ = id => document.getElementById(id);
 const LABEL = ['저장 폴더', 'Steam 폴더', '모드 폴더'];
 const picked = [null, null, null];
-let group = '', busy = false;
+let group = '', busy = false, human = '', pass = '';
+const SITEKEY = '__SITEKEY__';
 const OWN = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('');
 const codeOk = () => /^[0-9]{6}$/.test($('f_code').value);
 document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
@@ -131,9 +133,9 @@ const keep = (slot, all) => slot === 2
       && !/shader_cache/i.test(f.webkitRelativePath) && (/SlayTheSpire2|2868840/i.test(f.webkitRelativePath)));
 function refresh() {
   const n = picked.filter(Boolean).length;
-  $('send').disabled = busy || n === 0 || !codeOk();
+  $('send').disabled = busy || n === 0 || !codeOk() || (SITEKEY && !human && !pass);
   $('send').textContent = n ? '고른 폴더 ' + n + '개 보내기' : '보내기 (먼저 위에서 폴더를 골라 주세요)';
-  $('hint').textContent = n && !codeOk() ? '복구 코드를 숫자 6자리로 정해 주세요.' : picked[0] && picked[1] ? '' : (picked[0] || picked[1] ? (picked[0] ? '2번 Steam 폴더도 고르면 복구 가능성이 높아집니다.' : '1번 저장 폴더도 골라 주세요.') : '');
+  $('hint').textContent = n && !codeOk() ? '복구 코드를 숫자 6자리로 정해 주세요.' : n && SITEKEY && !human && !pass ? '사람인지 확인하는 중입니다. 위에 확인 칸이 보이면 눌러 주세요.' : picked[0] && picked[1] ? '' : (picked[0] || picked[1] ? (picked[0] ? '2번 Steam 폴더도 고르면 복구 가능성이 높아집니다.' : '1번 저장 폴더도 골라 주세요.') : '');
 }
 document.querySelectorAll('button.choose').forEach(b => {
   const slot = Number(b.dataset.slot);
@@ -176,7 +178,7 @@ async function sendSlot(slot, files, onProgress) {
     // Each folder gets its own range of part numbers (1-, 41-, 81-) so one never replaces another.
     const r = await fetch('/up?k=' + encodeURIComponent(KEY), {
       method: 'POST', body: gz,
-      headers: { 'content-type': 'application/octet-stream', 'x-files': String(batches[bi].length), 'x-group': group, 'x-own': OWN,
+      headers: { 'content-type': 'application/octet-stream', 'x-files': String(batches[bi].length), 'x-group': group, 'x-own': OWN, 'x-pass': pass,
         'x-part': String(slot * 40 + bi + 1), 'x-note': encodeURIComponent($('f_nick').value || '') },
     });
     const j = await r.json().catch(() => ({}));
@@ -192,6 +194,13 @@ $('send').onclick = async () => {
   busy = true; refresh(); $('bar').style.display = 'block'; $('bar').value = 0;
   const sentNow = [];
   try {
+    if (SITEKEY && !pass) {
+      const r = await fetch('/gate?k=' + encodeURIComponent(KEY), { method: 'POST', body: human });
+      const j = await r.json().catch(() => ({}));
+      human = ''; try { turnstile.reset(); } catch {}
+      if (!r.ok) throw new Error(j.error || ('서버 오류 ' + r.status));
+      pass = j.pass;
+    }
     for (let i = 0; i < slots.length; i++) {
       const s = slots[i];
       $('log').textContent = LABEL[s] + ' 보내는 중… (' + (i + 1) + '/' + slots.length + ')';
@@ -214,6 +223,10 @@ $('copycode').onclick = async () => {
 };
 $('f_code').oninput = () => { $('f_code').value = $('f_code').value.replace(/[^0-9]/g, ''); refresh(); };
 refresh();
+// The person check (Cloudflare Turnstile) runs only when the site has a key for it.
+window.tsReady = () => turnstile.render('#ts', { sitekey: SITEKEY, theme: 'dark', language: 'ko',
+  callback: t => { human = t; refresh(); }, 'expired-callback': () => { human = ''; refresh(); }, 'error-callback': () => { human = ''; refresh(); } });
+if (SITEKEY) { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=tsReady'; sc.async = true; document.head.appendChild(sc); }
 </script></main></body></html>`;
 
 const STYLE = PAGE.slice(PAGE.indexOf('<style>'), PAGE.indexOf('</style>') + 8);
@@ -228,7 +241,7 @@ ${STYLE}</head><body><main>
 
 const codePage = bad => `${head('슬더스2 복구 파일 받기')}
 <p class="sub">보낼 때 정한 복구 코드(숫자 6자리)를 입력해 주세요.</p>
-${bad ? '<div class="box warn">이 코드로 준비된 복구 파일이 아직 없습니다. 코드를 다시 확인하거나, 복구가 끝났다는 답을 받은 뒤 다시 와 주세요.</div>' : ''}
+${bad === 'wait' ? '<div class="box warn">복구 코드를 여러 번 틀려 잠시 막혔습니다. 1시간 뒤에 다시 시도해 주세요.</div>' : bad ? '<div class="box warn">이 코드로 준비된 복구 파일이 아직 없습니다. 코드를 다시 확인하거나, 복구가 끝났다는 답을 받은 뒤 다시 와 주세요.</div>' : ''}
 <div class="box">
 <form onsubmit="event.preventDefault();var c=document.getElementById('c').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c)location.href='/r/'+c;">
 <input type="text" id="c" placeholder="복구 코드" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus
@@ -268,6 +281,35 @@ ${files.map(f => `<a class="dl" href="/r/${code}/${f.v}"><button class="pick"><b
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
+// ---- Guards against abuse of the request box ----
+// A sender is told apart by a one-way value made from the address and a secret; the address itself is never stored.
+const LIMIT = { codes: 3, parts: 12, infos: 5, gates: 20, misses: 10 };   // a day, except misses: an hour
+const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
+const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+const whoOf = async (req, env) => (await sha(env.ADMIN_KEY + '|who|' + (req.headers.get('cf-connecting-ip') || '-'))).slice(0, 20);
+const day = () => new Date().toISOString().slice(0, 10), hour = () => new Date().toISOString().slice(0, 13);
+const seen = async (env, key) => Number(await env.DROP.get(key)) || 0;
+const bump = async (env, key, ttl) => { const n = (await seen(env, key)) + 1; await env.DROP.put(key, String(n), { expirationTtl: ttl }); return n; };
+const BLOCKED = '요청을 받을 수 없습니다. 문의: 301studio.games@gmail.com', TOO_MANY = '오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 시도해 주세요.';
+// The pass a browser gets after the person check: good for an hour, for that sender only.
+const passFor = async (env, who, until) => until + '.' + (await sha(env.ADMIN_KEY + '|pass|' + who + '|' + until)).slice(0, 32);
+const passOk = async (env, who, pass) => { const until = Number(String(pass).split('.')[0]); return until > Date.now() && pass === await passFor(env, who, until); };
+// A real upload is a gzip stream that starts with our marker and a path inside a game or mods folder.
+async function looksLikeSaves(body) {
+  const u = new Uint8Array(body);
+  if (u.length < 30 || u[0] !== 0x1f || u[1] !== 0x8b) return false;
+  try {
+    const rd = new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+    let got = new Uint8Array(0);
+    while (got.length < 1200) { const { value, done } = await rd.read(); if (done) break; const m = new Uint8Array(got.length + value.length); m.set(got); m.set(value, got.length); got = m; }
+    rd.cancel().catch(() => {});
+    if (got.length < 21 || new TextDecoder().decode(got.subarray(0, 4)) !== 'PDR1') return false;
+    const n = new DataView(got.buffer, got.byteOffset).getUint32(4, true);
+    if (n < 3 || n > 1000) return false;
+    return /SlayTheSpire2|2868840|^mods\//i.test(new TextDecoder().decode(got.subarray(20, 20 + n)));
+  } catch { return false; }
+}
+
 export default {
   // Every page gets the visit-counting beacon when a token is set; the recovery page adds its own (with its policy).
   async fetch(req, env) {
@@ -286,13 +328,34 @@ export default {
 
     if (url.pathname === '/' && req.method === 'GET') {
       if (k !== env.UPLOAD_KEY) return new Response('Not found', { status: 404 });
-      return new Response(PAGE, {
+      return new Response(PAGE.replace('__SITEKEY__', env.TURNSTILE_SECRET ? (env.TURNSTILE_SITEKEY || '') : ''), {
         headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
       });
     }
 
+    const who = await whoOf(req, env);
+    const banned = () => env.DROP.get('ban:' + who);
+    const needPass = async () => env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY && !(await passOk(env, who, req.headers.get('x-pass') || ''));
+
+    // The person check: the page trades the answer of the widget for a pass that its uploads carry.
+    if (url.pathname === '/gate' && req.method === 'POST') {
+      if (k !== env.UPLOAD_KEY) return json({ error: '링크가 올바르지 않습니다' }, 403);
+      if (await banned()) return json({ error: BLOCKED }, 403);
+      if (await bump(env, 'rl:gate:' + who + ':' + day(), 86400) > LIMIT.gates) return json({ error: TOO_MANY }, 429);
+      if (!env.TURNSTILE_SECRET) return json({ pass: '' });
+      const form = new FormData();
+      form.append('secret', env.TURNSTILE_SECRET); form.append('response', (await req.text()).slice(0, 4000));
+      form.append('remoteip', req.headers.get('cf-connecting-ip') || '');
+      const v = await (await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body: form })).json().catch(() => ({}));
+      if (!v.success) return json({ error: '사람 확인에 실패했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.' }, 403);
+      return json({ pass: await passFor(env, who, Date.now() + 3600e3) });
+    }
+
     if (url.pathname === '/info' && req.method === 'POST') {
       if (k !== env.UPLOAD_KEY) return json({ error: '링크가 올바르지 않습니다' }, 403);
+      if (await banned()) return json({ error: BLOCKED }, 403);
+      if (await needPass()) return json({ error: '사람 확인이 필요합니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.' }, 403);
+      if (await bump(env, 'rl:info:' + who + ':' + day(), 86400) > LIMIT.infos) return json({ error: TOO_MANY }, 429);
       let body = {};
       try { body = JSON.parse((await req.text()).slice(0, 8000)); } catch { return json({ error: '형식 오류' }, 400); }
       const id = /^[0-9A-F]{6}$/.test(body.id || '') ? body.id
@@ -306,6 +369,9 @@ export default {
 
     if (url.pathname === '/up' && req.method === 'POST') {
       if (k !== env.UPLOAD_KEY) return json({ error: '링크가 올바르지 않습니다' }, 403);
+      if (await banned()) return json({ error: BLOCKED }, 403);
+      if (await needPass()) return json({ error: '사람 확인이 필요합니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.' }, 403);
+      if (await seen(env, 'rl:part:' + who + ':' + day()) >= LIMIT.parts) return json({ error: TOO_MANY }, 429);
       const len = Number(req.headers.get('content-length') || 0);
       if (len > MAX_BYTES) return json({ error: '파일이 너무 큽니다' }, 413);
       const list = await env.DROP.list({ prefix: 'up:' });
@@ -319,12 +385,15 @@ export default {
       const owner = await env.DROP.get('own:' + id);
       if (owner ? owner !== own : (await env.DROP.list({ prefix: 'dl:' + id + ':' })).keys.length > 0)
         return json({ error: '이미 쓰이고 있는 복구 코드입니다. 다른 숫자로 정해 주세요' }, 409);
+      if (!(await looksLikeSaves(body))) return json({ error: '슬더스2 저장 폴더가 아닌 것 같습니다. 위에 적힌 폴더를 골라 다시 보내 주세요.' }, 400);
+      if (!owner && await bump(env, 'rl:code:' + who + ':' + day(), 86400) > LIMIT.codes) return json({ error: TOO_MANY }, 429);
+      await bump(env, 'rl:part:' + who + ':' + day(), 86400);
       if (!owner) await env.DROP.put('own:' + id, own, { expirationTtl: KEEP_UPLOAD });
       const part = Math.min(99, Math.max(1, Number(req.headers.get('x-part') || 1) | 0));
       let note = '';
       try { note = decodeURIComponent(req.headers.get('x-note') || '').slice(0, 80); } catch {}
       await env.DROP.put('up:' + id + '-' + String(part).padStart(2, '0'), body, {
-        metadata: { at: new Date().toISOString(), bytes: body.byteLength, files: Number(req.headers.get('x-files') || 0), note },
+        metadata: { at: new Date().toISOString(), bytes: body.byteLength, files: Number(req.headers.get('x-files') || 0), note, who },
         expirationTtl: KEEP_UPLOAD,
       });
       return json({ id });
@@ -334,17 +403,20 @@ export default {
     if ((url.pathname === '/r' || url.pathname === '/r/') && req.method === 'GET') return new Response(codePage(false), { headers: html });
     const dl = url.pathname.match(/^\/r\/([A-Z0-9]{6,12})(?:\/(beta|release))?$/);
     if (url.pathname.startsWith('/r/') && req.method === 'GET') {
-      if (!dl) return new Response(codePage(true), { status: 404, headers: html });
+      // Wrong codes are counted, so nobody can try numbers until one opens somebody else's file.
+      const missKey = 'rl:miss:' + who + ':' + hour();
+      if (await seen(env, missKey) >= LIMIT.misses) return new Response(codePage('wait'), { status: 429, headers: html });
+      if (!dl) { await bump(env, missKey, 3600); return new Response(codePage(true), { status: 404, headers: html }); }
       if (dl[2]) {
         const { value, metadata } = await env.DROP.getWithMetadata('dl:' + dl[1] + ':' + dl[2], 'stream');
-        if (!value) return new Response('Not found', { status: 404 });
+        if (!value) { await bump(env, missKey, 3600); return new Response('Not found', { status: 404 }); }
         return new Response(value, { headers: { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'content-type': 'application/zip',
           'content-disposition': 'attachment; filename="' + (metadata?.name || 'sts2-recovery.zip') + '"' } });
       }
       const files = (await env.DROP.list({ prefix: 'dl:' + dl[1] + ':' })).keys
         .map(x => ({ v: x.name.split(':')[2], ...x.metadata })).filter(f => VARIANTS[f.v])
         .sort((x, y) => (x.v === 'beta' ? -1 : 1) - (y.v === 'beta' ? -1 : 1));
-      if (!files.length) return new Response(codePage(true), { status: 404, headers: html });
+      if (!files.length) { await bump(env, missKey, 3600); return new Response(codePage(true), { status: 404, headers: html }); }
       return new Response(downloadPage(dl[1], files), { headers: html });
     }
 
@@ -360,6 +432,17 @@ export default {
         await env.DROP.put('dl:' + code, body, { metadata: { at: new Date().toISOString(), bytes: body.byteLength, name, note }, expirationTtl: KEEP_REPAIR });
         return json({ code });
       }
+      if (url.pathname === '/admin/counts') {
+        // How many times the rescue tool was downloaded, a day (Korean time) at a time.
+        const rows = [];
+        let cursor;
+        do {
+          const page = await env.DROP.list({ prefix: 'n:bat:', cursor });
+          for (const key of page.keys) rows.push({ day: key.name.slice(6), downloads: Number(await env.DROP.get(key.name)) || 0 });
+          cursor = page.list_complete ? undefined : page.cursor;
+        } while (cursor);
+        return json(rows);
+      }
       if (url.pathname === '/admin/dl-list') {
         return json((await env.DROP.list({ prefix: 'dl:' })).keys.map(x => ({ code: x.name.slice(3), ...x.metadata })));
       }
@@ -372,6 +455,24 @@ export default {
         return json(list.keys.map(x => ({ id: x.name.slice(3), ...x.metadata })));
       }
       const id = url.searchParams.get('id') || '';
+      // Blocking a sender: by the code of a request they sent. It ends by itself after seven days.
+      if (url.pathname === '/admin/ban' && req.method === 'POST') {
+        const first = (await env.DROP.list({ prefix: 'up:' + id + '-' })).keys.find(x => x.metadata && x.metadata.who);
+        if (!first) return json({ error: 'no sender recorded for this code' }, 404);
+        await env.DROP.put('ban:' + first.metadata.who, JSON.stringify({ code: id, at: new Date().toISOString() }), { expirationTtl: KEEP_UPLOAD });
+        return json({ blocked: id });
+      }
+      if (url.pathname === '/admin/bans') {
+        const out = [];
+        for (const x of (await env.DROP.list({ prefix: 'ban:' })).keys) out.push({ ...(JSON.parse(await env.DROP.get(x.name) || '{}')), until: x.expiration });
+        return json(out);
+      }
+      if (url.pathname === '/admin/unban' && req.method === 'POST') {
+        let n = 0;
+        for (const x of (await env.DROP.list({ prefix: 'ban:' })).keys)
+          if ((JSON.parse(await env.DROP.get(x.name) || '{}')).code === id) { await env.DROP.delete(x.name); n++; }
+        return json({ unblocked: n });
+      }
       if (url.pathname === '/admin/info') {
         const v = await env.DROP.get('info:' + id);
         return v ? new Response(v, { headers: { 'content-type': 'application/json' } }) : new Response('Not found', { status: 404 });
@@ -397,6 +498,14 @@ export default {
       // Each view of the recovery page has an address of its own (/fix/auto ...); all of them are the one page.
       const view = /^\/fix\/(auto|code|manual|weave|how|source|terms|privacy|youth|rules)$/.test(url.pathname);
       let res = await env.ASSETS.fetch(view ? new Request(url.origin + '/fix/', req) : req);
+      // A plain count of downloads of the rescue tool: a number per day, nothing about who. Never in the way of
+      // the download itself. Two downloads in the same instant may be counted as one.
+      if (url.pathname === '/fix/sts2-rescue.bat' && res.status === 200 && !req.headers.get('range')) {
+        try {
+          const key = 'n:bat:' + new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+          await env.DROP.put(key, String((Number(await env.DROP.get(key)) || 0) + 1));
+        } catch { /* the count is not worth a failed download */ }
+      }
       // Visit counting (Cloudflare Web Analytics), only when a token is set. It is the one address the page may
       // reach; the files a visitor picks still cannot be sent anywhere else, and the beacon does not read them.
       const beacon = /^[0-9a-f]{32}$/.test(env.BEACON || '') ? env.BEACON : '';

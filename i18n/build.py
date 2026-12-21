@@ -1,5 +1,5 @@
-# Builds fix/i18n-dict.js from i18n/tr.txt. "@N" = piece number N of fix/index.html (see pieces.py), "@= text" = a
-# text made by the page's script. Each is followed by one English line and one Chinese line.
+# Builds fix/i18n-dict.js from i18n/tr.txt. "@= text" = a Korean piece of the page (see pieces.py)
+# or a text made by its script. Each is followed by one English line and one Chinese line.
 import json, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pieces import pieces
@@ -11,7 +11,7 @@ d = {}; i = 0
 while i < len(lines):
     l = lines[i]
     if not l.startswith('@'): i += 1; continue
-    key = nl(l[3:]) if l.startswith('@= ') else ps[int(l[1:])]
+    key = nl(l[3:])
     en, zh = nl(lines[i + 1]), nl(lines[i + 2])
     assert not en.startswith('@') and not zh.startswith('@') and en.strip() and zh.strip(), l
     assert key not in d or d[key] == [en, zh], 'two translations for: ' + key

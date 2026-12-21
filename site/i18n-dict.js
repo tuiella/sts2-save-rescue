@@ -919,5 +919,13 @@ const I18N_DICT = {
 "게임의 진행도 형식이 아님 (v{0})": [
 "not the game's progress format (v{0})",
 "不是游戏的进度格式（v{0}）"
+],
+"악용 방지: 한 사람이 보낼 수 있는 횟수와 복구 코드를 틀릴 수 있는 횟수를 세기 위해, 접속 주소를 알아볼 수 없게 바꾼 값을 24시간 보관합니다. 보낸 요청에는 이 값이 함께 붙어 요청이 삭제될 때(최대 7일) 같이 지워지고, 악성 요청으로 차단한 경우에도 7일 뒤 지워집니다. 접속 주소 자체는 저장하지 않습니다.": [
+"Abuse prevention: to count how many requests one person sends and how many wrong recovery codes they enter, a value made from the connection address that cannot be turned back into it is kept for 24 hours. A request carries this value and it is deleted with the request (7 days at most); if a sender is blocked for abuse, it is deleted after 7 days. The address itself is not stored.",
+"防止滥用：为了统计同一个人发送请求的次数和输错恢复码的次数，会把连接地址转换成无法还原的值并保存 24 小时。发送的请求会附带这个值，并在请求被删除时（最长 7 天）一并删除；因恶意请求被屏蔽时，也会在 7 天后删除。连接地址本身不会被保存。"
+],
+"원격 복구 요청 화면은 자동 프로그램을 걸러내기 위해 Cloudflare Turnstile을 씁니다. 이때 Cloudflare가 접속 주소와 브라우저 정보를 확인합니다.": [
+"The remote recovery request page uses Cloudflare Turnstile to keep automated programs out. Cloudflare checks the connection address and browser information for this.",
+"远程恢复申请页面使用 Cloudflare Turnstile 来拦截自动程序。此时 Cloudflare 会检查连接地址和浏览器信息。"
 ]
 };
