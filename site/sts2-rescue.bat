@@ -412,7 +412,13 @@ function Gather($files, $account) {
       $set = $runDirs[(Join-Path (Split-Path -Parent $p) 'history')]
       if ($null -ne $set) { foreach ($n in $set.Keys) { $v = [long]($n.Split('.')[0]); if ($v -gt $lastRun) { $lastRun = $v } } }
     }
-    if ($lastRun -gt 0) { $s.Until = $lastRun } else { $s.Until = $s.MTime }
+    if ($lastRun -gt 0) { $s.Until = $lastRun } else {
+      # With no run folder beside it only the file's date is left, and that date can be older than the contents:
+      # this tool keeps the old date when it rewrites a file. What is inside cannot be older than itself.
+      $s.Until = $s.MTime
+      if (IsList $s.Data['epochs']) { foreach ($e in $s.Data['epochs']) { if ((IsMap $e) -and (IsNum $e['obtain_date']) -and ($e['obtain_date'] -lt 4e9) -and ($e['obtain_date'] -gt $s.Until)) { $s.Until = [long]$e['obtain_date'] } } }
+      if ($global:Written.ContainsKey($s.Id) -and ($global:Written[$s.Id] -gt $s.Until)) { $s.Until = $global:Written[$s.Id] }
+    }
     [void]$sources.Add($s)
   }
   $sorted = @($sources | Sort-Object Until, MTime, Order)
@@ -439,6 +445,14 @@ function Gather($files, $account) {
   return [pscustomobject]@{ TooNew = 0; Sources = $sorted; Runs = @($runs | Sort-Object Start); Notes = $notes }
 }
 
+# The same two marks the recovery page and this tool use to tell one file's contents from another's.
+function MarksOf([string]$text) {
+  $flat = $text -replace '\s+', ''
+  $sha = [BitConverter]::ToString([System.Security.Cryptography.SHA1]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($flat)))
+  [long]$h = 5381
+  foreach ($c in $flat.ToCharArray()) { $h = (($h * 33) + [int]$c) -band 0xFFFFFFFFL }
+  return [pscustomobject]@{ Sha = $sha; Id = ('{0}:{1:x}' -f $flat.Length, $h) }
+}
 function WriteKeepingTime($path, $text, $fallbackTime) {
   $time = $fallbackTime
   if (Test-Path -LiteralPath $path) { $time = (Get-Item -LiteralPath $path -Force).LastWriteTimeUtc }
@@ -526,6 +540,20 @@ try {
   $extra = New-Object System.Collections.ArrayList
   if ($env:RESCUE_ARGS) { foreach ($m in [regex]::Matches($env:RESCUE_ARGS, '"([^"]+)"|(\S+)')) { $p = $m.Groups[1].Value + $m.Groups[2].Value; if (Test-Path -LiteralPath $p -PathType Container) { [void]$extra.Add($p) } } }
 
+  # When this tool rewrote a file before, it noted the moment in the backup folder: the file's own date was kept.
+  $global:Written = @{}
+  if (Test-Path -LiteralPath $backupRoot) {
+    foreach ($d in @(Get-ChildItem -LiteralPath $backupRoot -Directory)) {
+      $q = Join-Path $d.FullName 'rescue-written.json'
+      if (-not (Test-Path -LiteralPath $q)) { continue }
+      try {
+        $led = $ser.DeserializeObject([IO.File]::ReadAllText($q))
+        if ((IsMap $led) -and (IsNum $led['time']) -and (IsList $led['files'])) {
+          foreach ($x in $led['files']) { if ((IsMap $x) -and ($x['sha'] -is [string]) -and ((-not $global:Written.ContainsKey($x['sha'])) -or ($global:Written[$x['sha']] -lt $led['time']))) { $global:Written[$x['sha']] = [long]$led['time'] } }
+        }
+      } catch { }
+    }
+  }
   $plans = New-Object System.Collections.ArrayList
   if (-not $pack) { Step '저장 파일 찾아 읽기' }
   foreach ($platform in @(Get-ChildItem -LiteralPath $saveRoot -Directory | Where-Object { $_.Name -match '^(steam|default)$' })) {
@@ -651,10 +679,12 @@ try {
   }
   Done '바꾸기 전 파일을 따로 복사해 두었습니다.'
   Busy '기록을 고치는 중'
+  $wrote = [System.Collections.ArrayList]::new()
   foreach ($p in $todo) {
     $changed = $true; Tick
     if (-not $p.Same) {
       $text = $ser.Serialize($p.Result)
+      $mk = MarksOf $text; $one = NewMap; $one['sha'] = [string]$mk.Sha; $one['id'] = [string]$mk.Id; [void]$wrote.Add($one)
       $main = Join-Path $p.Dest.Dir 'progress.save'
       $time = (Get-Item -LiteralPath $main -Force).LastWriteTimeUtc
       WriteKeepingTime $main $text $time
@@ -665,6 +695,10 @@ try {
       [void](New-Item -ItemType Directory -Force -Path $histDir)
       foreach ($r in $p.Missing) { Tick; Copy-Item -LiteralPath $r.File.FullName -Destination (Join-Path $histDir $r.Name) -Force }
     }
+  }
+  if ($wrote.Count -gt 0) {
+    $led = NewMap; $led['time'] = [long](Unix ([DateTime]::UtcNow)); $led['files'] = $wrote
+    [IO.File]::WriteAllText((Join-Path $backupDir 'rescue-written.json'), $ser.Serialize($led), (New-Object System.Text.UTF8Encoding($false)))
   }
   [void]$report.Add(''); [void]$report.Add('되돌리려면: 이 폴더 안의 steam 폴더를 %APPDATA%\SlayTheSpire2 안에 덮어쓰면 됩니다.')
   [IO.File]::WriteAllLines((Join-Path $backupDir '복구 내용.txt'), [string[]]$report, (New-Object System.Text.UTF8Encoding($true)))

@@ -43,10 +43,13 @@ const dirOf = p => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '');
 const baseOf = p => p.slice(p.lastIndexOf('/') + 1);
 
 /** Which of the picked files are worth reading at all. */
+/** The rescue tool notes here when it rewrote a save file, because it leaves the file's own date unchanged. */
+const LEDGER = 'rescue-written.json';
 function wanted(path, size) {
   const name = baseOf(norm(path)).toLowerCase();
   if (size > 8 * 1024 * 1024 || size === 0) return null;
   if (/^\d+\.run(\.backup)?$/.test(name)) return 'run';
+  if (name === LEDGER) return 'ledger';
   if (name.includes('progress') && /\.(save|backup|corrupt|bak|json|pre-repair)$/.test(name)) return 'progress';
   return null;
 }
@@ -59,6 +62,7 @@ function scan(files) {
   const byHash = new Map(), runs = new Map(), skipped = [], accounts = new Map();
   let tooNew = 0;
   const runDirs = new Map(); // history dir -> Set of run names
+  const written = new Map(); // content hash -> when the rescue tool wrote that content
   for (const f of files) {
     const path = norm(f.path), kind = wanted(path, f.text.length);
     const acct = /(?:^|\/)(?:steam|default)\/(\d{5,})\//.exec(path);
@@ -75,6 +79,11 @@ function scan(files) {
         if (!Array.isArray(data.players) || typeof data.win !== 'boolean') throw new Error('not a run');
         runs.set(name, { name, start: Number(name.split('.')[0]), data, text: f.text, paths: (had ? had.paths : []).concat(path) });
       } catch (e) { if (!had) skipped.push({ path, why: '읽을 수 없는 판 기록' }); }
+    } else if (kind === 'ledger') {
+      try {
+        const led = parse(f.text), at = Number(led.time) || 0;
+        for (const x of Array.isArray(led.files) ? led.files : []) if (isObj(x) && typeof x.id === 'string' && at > 0) written.set(x.id, Math.max(at, written.get(x.id) || 0));
+      } catch (e) { /* a note that cannot be read changes nothing */ }
     } else if (kind === 'progress') {
       let data;
       try { data = parse(f.text); } catch (e) { skipped.push({ path, why: '깨진 파일' }); continue; }
@@ -85,7 +94,7 @@ function scan(files) {
       const h = hash(f.text.replace(/\s+/g, ''));
       const had = byHash.get(h);
       if (had) { had.paths.push(path); had.lastModified = Math.min(had.lastModified, f.lastModified || had.lastModified); continue; }
-      byHash.set(h, { paths: [path], data, schema: data.schema_version, lastModified: f.lastModified || 0 });
+      byHash.set(h, { hash: h, paths: [path], data, schema: data.schema_version, lastModified: f.lastModified || 0 });
     }
   }
   const sources = [...byHash.values()];
@@ -100,6 +109,12 @@ function scan(files) {
     }
     s.history = sibling;                                  // Set of run names, or null
     s.until = sibling && newest ? newest : Math.floor(s.lastModified / 1000);
+    if (!(sibling && newest)) {
+      // With no run folder beside it only the file's date is left, and that date can be older than the contents:
+      // the rescue tool keeps the old date when it rewrites a file. What is inside cannot be older than itself.
+      for (const e of Array.isArray(s.data.epochs) ? s.data.epochs : []) if (isObj(e) && num(e.obtain_date) < 4e9) s.until = Math.max(s.until, num(e.obtain_date));
+      s.until = Math.max(s.until, written.get(s.hash) || 0);
+    }
     s.untilFrom = sibling && newest ? 'runs' : 'file';
     s.uniqueId = typeof s.data.unique_id === 'string' ? s.data.unique_id : '';
   }
