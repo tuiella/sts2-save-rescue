@@ -23,7 +23,34 @@ $NEWEST = 27      # newest progress format this tool knows
 $OLDEST = 20      # oldest one it can bring up to date
 $CHAR = @{ IRONCLAD = '아이언클래드'; SILENT = '사일런트'; REGENT = '리젠트'; NECROBINDER = '네크로바인더'; DEFECT = '디펙트'; FOOL = '풀' }
 
-function Say($t, $c) { if ($c) { Write-Host $t -ForegroundColor $c } else { Write-Host $t } }
+# ---- the window: a turning mark while something takes long, a few colours -----------------------------------
+# Only when a person is watching: with the output sent elsewhere, plain lines are printed instead.
+$WATCHED = $false; try { $WATCHED = (-not [Console]::IsOutputRedirected) -and ((-not $env:RESCUE_TEST) -or ($env:RESCUE_LIVE -eq '1')) } catch { }
+$global:BusyText = $null; $global:BusyI = 0; $global:BusyClock = [Diagnostics.Stopwatch]::StartNew()
+function Wipe { if ($WATCHED) { $w = 79; try { $w = [Console]::WindowWidth - 1 } catch { }; Write-Host ("`r" + (' ' * $w) + "`r") -NoNewline } }
+function Quiet { if ($null -ne $global:BusyText) { $global:BusyText = $null; Wipe } }
+function Say($t, $c) { Quiet; if ($c) { Write-Host $t -ForegroundColor $c } else { Write-Host $t } }
+function Busy([string]$t) {
+  Quiet; $global:BusyText = $t; $global:BusyI = 0
+  if ($WATCHED) { Write-Host ('  | ' + $t) -NoNewline -ForegroundColor Cyan } else { Write-Host ('  ' + $t + '…') }
+}
+function Tick([string]$more) {
+  if ((-not $WATCHED) -or ($null -eq $global:BusyText) -or ($global:BusyClock.ElapsedMilliseconds -lt 90)) { return }
+  $global:BusyClock.Restart(); $global:BusyI = ($global:BusyI + 1) % 4
+  $line = '  ' + '|/-\'[$global:BusyI] + ' ' + $global:BusyText; if ($more) { $line += '  ' + $more }
+  Write-Host ("`r" + $line + '   ') -NoNewline -ForegroundColor Cyan
+}
+function Done([string]$t) {
+  if ($null -eq $global:BusyText) { return }
+  Quiet
+  if ($WATCHED) { Write-Host '  √ ' -NoNewline -ForegroundColor Green; Write-Host $t }
+}
+function Wide([string]$t) { $n = 0; foreach ($ch in $t.ToCharArray()) { if ([int]$ch -ge 0x1100) { $n += 2 } else { $n++ } }; return $n }
+function Bar([string]$t, $bg, $fg) {
+  Quiet; $pad = 62 - (Wide $t); if ($pad -lt 1) { $pad = 1 }
+  Write-Host '  ' -NoNewline; Write-Host (' ' + $t + (' ' * $pad)) -BackgroundColor $bg -ForegroundColor $fg
+}
+function Step([string]$t) { Say ''; Say ('  ▶ ' + $t) Yellow }
 function NewMap { return , ([System.Collections.Generic.Dictionary[string,object]]::new()) }
 function IsMap($v) { return ($v -is [System.Collections.IDictionary]) }
 function IsList($v) { return (($v -is [System.Collections.IList]) -and ($v -isnot [string])) }
@@ -263,7 +290,7 @@ function SeenInRun($d, $me, $out) {
 # Puts what the runs show into the lists of the woven file; returns a line saying what was new, or ''.
 function AddSeen($runs, $progress) {
   $out = @{}; foreach ($k in 'cards', 'relics', 'potions', 'events', 'acts') { $out[$k] = New-Object System.Collections.Hashtable }
-  foreach ($r in $runs) { if ($null -ne $r.Who) { SeenInRun $r.Data $r.Who $out } }
+  foreach ($r in $runs) { Tick; if ($null -ne $r.Who) { SeenInRun $r.Data $r.Who $out } }
   $parts = New-Object System.Collections.ArrayList
   foreach ($spec in @(@('cards', 'discovered_cards', '카드', '장'), @('relics', 'discovered_relics', '유물', '개'), @('potions', 'discovered_potions', '포션', '개'), @('events', 'discovered_events', '이벤트', '개'), @('acts', 'discovered_acts', '막', '개'))) {
     $list = New-Object System.Collections.ArrayList; $have = New-Object System.Collections.Hashtable
@@ -288,14 +315,15 @@ function Weave($sources, $runs) {
   $schema = 0
   foreach ($s in $sources) { if ($s.Schema -gt $schema) { $schema = $s.Schema } }
   $mig = @{}
-  foreach ($s in $sources) { $mig[$s.Id] = Migrate $s.Data $schema }
+  foreach ($s in $sources) { Tick; $mig[$s.Id] = Migrate $s.Data $schema }
   $progress = $null
-  foreach ($s in $sources) { if ($null -eq $progress) { $progress = Clone ($mig[$s.Id]) } else { $progress = Overlay $progress ($mig[$s.Id]) '' } }
+  foreach ($s in $sources) { Tick; if ($null -eq $progress) { $progress = Clone ($mig[$s.Id]) } else { $progress = Overlay $progress ($mig[$s.Id]) '' } }
   $progress['schema_version'] = $schema
   $global:RescueSeen = AddSeen $runs $progress
   foreach ($out in $progress['character_stats']) {
     $id = $out['id']; $best = $null
     foreach ($s in $sources) {
+      Tick
       # The game sets the fastest win time on every win; wins without one were written by something else.
       if (LooksEdited ($mig[$s.Id]) $id $schema) { $global:RescueEdited = $true; continue }
       $c = Candidate $runs $schema ($mig[$s.Id]) $id $s; if (($null -ne $c) -and (($null -eq $best) -or ($c.N -ge $best.N))) { $best = $c }
@@ -346,14 +374,16 @@ function Unix($utc) { return [Math]::Floor(($utc - [datetime]'1970-01-01').Total
 function FilesUnder($root) {
   if (-not (Test-Path -LiteralPath $root)) { return }
   Get-ChildItem -LiteralPath $root -Recurse -File -Force -ErrorAction SilentlyContinue |
-    Where-Object { ($_.Length -gt 0) -and ($_.Length -le 8MB) -and (($_.Name -match '^\d+\.run(\.backup)?$') -or (($_.Name -like '*progress*') -and ($_.Name -match '\.(save|backup|corrupt|bak|json|pre-repair)$'))) }
+    Where-Object { Tick; ($_.Length -gt 0) -and ($_.Length -le 8MB) -and (($_.Name -match '^\d+\.run(\.backup)?$') -or (($_.Name -like '*progress*') -and ($_.Name -match '\.(save|backup|corrupt|bak|json|pre-repair)$'))) }
 }
 
 # Reads everything found for one account and one profile slot.
 function Gather($files, $account) {
   $sha = [System.Security.Cryptography.SHA1]::Create()
   $byHash = @{}; $runFiles = @{}; $runDirs = @{}; $notes = New-Object System.Collections.ArrayList
+  $seen = 0
   foreach ($f in $files) {
+    $seen++; Tick "$seen/$($files.Count)"
     if ($f.Name -match '^\d+\.run') {
       $name = $f.Name -replace '\.backup$', ''
       if (-not $runDirs.ContainsKey($f.DirectoryName)) { $runDirs[$f.DirectoryName] = New-Object System.Collections.Hashtable }
@@ -388,6 +418,7 @@ function Gather($files, $account) {
   $sorted = @($sources | Sort-Object Until, MTime, Order)
   $runs = New-Object System.Collections.ArrayList
   foreach ($name in $runFiles.Keys) {
+    Tick "판 기록 $($runs.Count)/$($runFiles.Count)"
     foreach ($f in @($runFiles[$name] | Sort-Object Length -Descending)) {
       try { $d = $ser.DeserializeObject([IO.File]::ReadAllText($f.FullName)) } catch { continue }
       if ((-not (IsMap $d)) -or (-not (IsList $d['players'])) -or ($d['win'] -isnot [bool]) -or ($d['players'].Count -eq 0)) { continue }
@@ -423,10 +454,12 @@ function WriteKeepingTime($path, $text, $fallbackTime) {
 # ---- main --------------------------------------------------------------------------------------------------
 $changed = $false; $pack = $null; $tmpDir = $null
 try {
+  try { $Host.UI.RawUI.WindowTitle = '슬더스2 기록 복구' } catch { }
   Say ''
-  Say '  슬더스2 기록 복구' Yellow
+  Bar '슬더스2 기록 복구' DarkYellow Black
+  Say ''
   Say '  이 컴퓨터에 남아 있는 저장 파일을 모두 찾아, 사라진 기록을 다시 맞춥니다.'
-  Say '  이 컴퓨터의 파일은 어디로도 보내지 않습니다.'
+  Say '  이 컴퓨터의 파일은 어디로도 보내지 않습니다.' DarkGray
   Say ''
 
   $test = $env:RESCUE_TEST
@@ -465,12 +498,18 @@ try {
     $tmpDir = Join-Path ([IO.Path]::GetTempPath()) ('sts2-rescue-' + [Guid]::NewGuid().ToString('N'))
     [void](New-Item -ItemType Directory -Force -Path $tmpDir)
     $zip = Join-Path $tmpDir 'pack.zip'
-    Say '  복구 파일을 받는 중…'
+    Step '복구 파일 받기'
+    Busy '복구 파일을 받는 중'
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $wc = New-Object System.Net.WebClient; $got = $false; $missing = $false
     foreach ($v in 'beta', 'release') {
-      try { $wc.DownloadFile("$site/r/$code/$v", $zip); $got = $true; break }
-      catch [Net.WebException] { $r = $_.Exception.Response; if (($null -ne $r) -and ([int]$r.StatusCode -eq 404)) { $missing = $true } }
+      $task = $wc.DownloadFileTaskAsync("$site/r/$code/$v", $zip)
+      while (-not $task.IsCompleted) { Tick; Start-Sleep -Milliseconds 80 }
+      if ($task.Status -eq [Threading.Tasks.TaskStatus]::RanToCompletion) { $got = $true; break }
+      $ex = $task.Exception
+      while (($null -ne $ex) -and ($ex -isnot [Net.WebException]) -and ($null -ne $ex.InnerException)) { $ex = $ex.InnerException }
+      if ($ex -isnot [Net.WebException]) { throw $ex }
+      $r = $ex.Response; if (($null -ne $r) -and ([int]$r.StatusCode -eq 404)) { $missing = $true }
     }
     if (-not $got) {
       if ($missing) { Say '  이 코드로 준비된 복구 파일이 아직 없습니다. 코드를 다시 확인하거나, 복구가 끝났다는 답을 받은 뒤 다시 실행해 주세요.' Red }
@@ -480,6 +519,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $pack = Join-Path $tmpDir 'pack'
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $pack)
+    Done '복구 파일을 받았습니다.'
   }
 
   # Folders dropped onto the file are searched too.
@@ -487,10 +527,11 @@ try {
   if ($env:RESCUE_ARGS) { foreach ($m in [regex]::Matches($env:RESCUE_ARGS, '"([^"]+)"|(\S+)')) { $p = $m.Groups[1].Value + $m.Groups[2].Value; if (Test-Path -LiteralPath $p -PathType Container) { [void]$extra.Add($p) } } }
 
   $plans = New-Object System.Collections.ArrayList
+  if (-not $pack) { Step '저장 파일 찾아 읽기' }
   foreach ($platform in @(Get-ChildItem -LiteralPath $saveRoot -Directory | Where-Object { $_.Name -match '^(steam|default)$' })) {
     foreach ($acct in @(Get-ChildItem -LiteralPath $platform.FullName -Directory | Where-Object { $_.Name -match '^\d+$' })) {
       $account = $acct.Name
-      Say '  저장 파일을 찾는 중…'
+      Busy '저장 파일을 찾는 중'
       $roots = New-Object System.Collections.ArrayList
       [void]$roots.Add($acct.FullName)
       if ($account.Length -eq 17) {
@@ -502,6 +543,7 @@ try {
       foreach ($p in $extra) { [void]$roots.Add($p) }
       $all = New-Object System.Collections.ArrayList
       foreach ($r in $roots) { foreach ($f in @(FilesUnder $r)) { [void]$all.Add($f) } }
+      Done "저장 파일 $($all.Count)개를 찾았습니다."
 
       foreach ($n in 1..3) {
         # Where the game reads this slot from: without mods, and with mods.
@@ -524,7 +566,7 @@ try {
           $g = [pscustomobject]@{ TooNew = $too; Sources = @($given); Runs = $packRuns; Notes = $noteList }
         } else {
           $mine = @($all | Where-Object { (ProfileOf $_.FullName) -eq $n })
-          Say "  프로필 $n : 파일 $($mine.Count)개를 읽는 중…"
+          Busy "프로필 $n : 파일 $($mine.Count)개를 읽는 중"
           $g = Gather $mine $account
         }
         if ($g.TooNew) {
@@ -532,11 +574,13 @@ try {
           Say '             새 버전용 복구 도구를 받아 주세요.'
           continue
         }
-        if ($g.Sources.Count -eq 0) { continue }
+        if ($g.Sources.Count -eq 0) { Quiet; continue }
+        if (-not $pack) { Busy "프로필 $n : 기록을 맞추는 중" }
         $global:RescueEdited = $false; $global:RescueSeen = ''
         if ($pack) { $result = $given } else { $result = Weave $g.Sources $g.Runs }
         if ($global:RescueEdited) { [void]$g.Notes.Add('손으로 고친 흔적이 있는 파일의 승패 기록은 쓰지 않았습니다.') }
         if ($global:RescueSeen) { [void]$g.Notes.Add($global:RescueSeen) }
+        Done "프로필 $n : 진행도 파일 $($g.Sources.Count)종류, 판 기록 $($g.Runs.Count)개를 읽었습니다."
         $schema = [int]$result['schema_version']
         # Older game versions read the records from the character entry itself; newer ones skip these lines.
         if ($schema -ge 27) { foreach ($c in $result['character_stats']) { $std = $c['standard_stats']; if (IsMap $std) { foreach ($k in $FLAT) { if ($std.ContainsKey($k)) { $c[$k] = $std[$k] } } } } }
@@ -558,6 +602,7 @@ try {
   if ($plans.Count -eq 0) { Say ''; if ($pack) { Say '  받은 복구 파일을 넣을 프로필을 이 컴퓨터에서 찾지 못했습니다. 게임을 한 번 켰다가 끈 뒤 다시 실행해 주세요.' Red } else { Say '  복구할 수 있는 저장 파일을 찾지 못했습니다.' Red }; return }
 
   # ---- show what will happen ----
+  Step '이렇게 고칩니다'
   $report = New-Object System.Collections.ArrayList
   function Line($t, $c) { Say $t $c; [void]$report.Add($t) }
   $todo = @($plans | Where-Object { (-not $_.Same) -or ($_.Missing.Count -gt 0) })
@@ -584,7 +629,7 @@ try {
     if ($p.Same -and ($p.Missing.Count -eq 0)) { Line '    이미 온전합니다. 바꿀 것이 없습니다.' }
   }
   Say ''
-  if ($todo.Count -eq 0) { Say '  모든 프로필이 이미 온전합니다. 아무것도 바꾸지 않았습니다.' Green; return }
+  if ($todo.Count -eq 0) { Bar '모든 프로필이 이미 온전합니다. 아무것도 바꾸지 않았습니다.' DarkGreen White; return }
 
   if (-not $test) {
     Say '  위와 같이 고칩니다. 바꾸기 전 파일은 먼저 따로 복사해 둡니다.'
@@ -594,15 +639,20 @@ try {
   # ---- back up, then write ----
   $stamp = Get-Date -Format 'yyyy-MM-dd HH시mm분ss초'
   $backupDir = Join-Path $backupRoot $stamp
+  Step '백업하고 고치기'
+  Busy '바꾸기 전 파일을 따로 복사하는 중'
   foreach ($p in $todo) {
+    Tick
     $to = Join-Path $backupDir (Join-Path "$($p.Platform)\$($p.Account)" $p.Dest.Rel)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path -Parent $to))
     Copy-Item -LiteralPath $p.Dest.Dir -Destination $to -Recurse -Force
     $n1 = @(Get-ChildItem -LiteralPath $p.Dest.Dir -Recurse -File -Force).Count; $n2 = @(Get-ChildItem -LiteralPath $to -Recurse -File -Force).Count
     if ($n1 -ne $n2) { throw '백업 복사가 온전하지 않아 중단했습니다.' }
   }
+  Done '바꾸기 전 파일을 따로 복사해 두었습니다.'
+  Busy '기록을 고치는 중'
   foreach ($p in $todo) {
-    $changed = $true
+    $changed = $true; Tick
     if (-not $p.Same) {
       $text = $ser.Serialize($p.Result)
       $main = Join-Path $p.Dest.Dir 'progress.save'
@@ -613,25 +663,30 @@ try {
     if ($p.Missing.Count -gt 0) {
       $histDir = Join-Path $p.Dest.Dir 'history'
       [void](New-Item -ItemType Directory -Force -Path $histDir)
-      foreach ($r in $p.Missing) { Copy-Item -LiteralPath $r.File.FullName -Destination (Join-Path $histDir $r.Name) -Force }
+      foreach ($r in $p.Missing) { Tick; Copy-Item -LiteralPath $r.File.FullName -Destination (Join-Path $histDir $r.Name) -Force }
     }
   }
   [void]$report.Add(''); [void]$report.Add('되돌리려면: 이 폴더 안의 steam 폴더를 %APPDATA%\SlayTheSpire2 안에 덮어쓰면 됩니다.')
   [IO.File]::WriteAllLines((Join-Path $backupDir '복구 내용.txt'), [string[]]$report, (New-Object System.Text.UTF8Encoding($true)))
 
-  Say '  복구를 마쳤습니다. 게임을 켜서 기록을 확인해 주세요.' Green
+  Done '기록을 고쳤습니다.'
+  Say ''
+  Bar '복구를 마쳤습니다. 게임을 켜서 기록을 확인해 주세요.' DarkGreen White
   Say ''
   Say '  바꾸기 전 파일은 여기에 있습니다 (문제가 있으면 되돌릴 수 있습니다):'
-  Say "    $backupDir"
+  Say "    $backupDir" Cyan
   Say ''
   Say '  기록이 다시 예전으로 돌아가 있으면, 게임을 끄고 이 파일을 한 번 더 실행해 주세요.'
 } catch {
   Say ''
-  Say '  문제가 생겨 중단했습니다.' Red
+  Bar '문제가 생겨 중단했습니다.' DarkRed White
   if ($changed) { Say '  일부 파일은 이미 바뀌었을 수 있습니다. 바꾸기 전 파일은 "문서\슬더스2 복구 백업" 폴더에 있습니다.' Red }
   else { Say '  저장 파일은 아무것도 바꾸지 않았습니다.' }
   Say "  이 화면을 찍어서 알려 주세요: $($_.Exception.Message)"
   Say "  ($($_.InvocationInfo.ScriptLineNumber)번째 줄)"
 } finally {
+  Quiet
+  Say ''
+  Say '  301STUDIO · sts2-save-rescue.pages.dev/fix' DarkGray
   if ($tmpDir -and (Test-Path -LiteralPath $tmpDir)) { Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
