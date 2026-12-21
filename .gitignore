@@ -1,0 +1,10 @@
+wrangler.jsonc
+received/
+fixed/
+kept/
+dist/
+node_modules/
+__pycache__/
+*.zip
+site/img/
+site/font/
