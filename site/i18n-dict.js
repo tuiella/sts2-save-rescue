@@ -927,5 +927,21 @@ const I18N_DICT = {
 "원격 복구 요청 화면은 자동 프로그램을 걸러내기 위해 Cloudflare Turnstile을 씁니다. 이때 Cloudflare가 접속 주소와 브라우저 정보를 확인합니다.": [
 "The remote recovery request page uses Cloudflare Turnstile to keep automated programs out. Cloudflare checks the connection address and browser information for this.",
 "远程恢复申请页面使用 Cloudflare Turnstile 来拦截自动程序。此时 Cloudflare 会检查连接地址和浏览器信息。"
+],
+"다시 사라지지 않게": [
+"Keep it from happening again",
+"防止再次丢失"
+],
+"베타와 정식 버전을 오가도 승패 기록이 지워지지 않게 해 주는 모드입니다. 버전을 바꾸기 전에 구독해 두세요. 이미 사라진 기록은 이 모드로 되살릴 수 없으니, 먼저 위에서 복구한 뒤 쓰세요.": [
+"A mod that keeps your win/loss record from being wiped when you switch between the beta and the stable version. Subscribe before you switch. It cannot bring back a record that is already lost, so restore it above first.",
+"这个模组能在测试版和正式版之间切换时保住胜负记录。请在切换版本之前订阅。已经丢失的记录无法用它找回，请先用上面的方法恢复。"
+],
+"버전 지킴이 모드 보기 (Steam 창작마당)": [
+"See the Version Save Keeper mod (Steam Workshop)",
+"查看“版本存档守护”模组（Steam 创意工坊）"
+],
+"버전을 자주 바꾼다면 <a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">버전 지킴이 모드</a>를 구독해 두세요. 베타와 정식 버전을 오가도 승패 기록이 지워지지 않습니다.": [
+"If you switch versions often, subscribe to the <a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">Version Save Keeper mod</a>. Your win/loss record stays when you move between the beta and the stable version.",
+"如果经常切换版本，请订阅<a href=\"https://steamcommunity.com/sharedfiles/filedetails/?id=3860541919\" target=\"_blank\" rel=\"noopener\">“版本存档守护”模组</a>。在测试版和正式版之间切换时，胜负记录不会被清空。"
 ]
 };
