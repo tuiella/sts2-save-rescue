@@ -269,7 +269,18 @@ const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 
 export default {
+  // Every page gets the visit-counting beacon when a token is set; the recovery page adds its own (with its policy).
   async fetch(req, env) {
+    const res = await this.answer(req, env);
+    const path = new URL(req.url).pathname;
+    const beacon = /^[0-9a-f]{32}$/.test(env.BEACON || '') ? env.BEACON : '';
+    if (!beacon || req.method !== 'GET' || path.startsWith('/fix/') || path.startsWith('/admin/')) return res;
+    if (!(res.headers.get('content-type') || '').includes('text/html')) return res;
+    return new HTMLRewriter().on('body', { element(e) {
+      e.append(`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>`, { html: true });
+    } }).transform(res);
+  },
+  async answer(req, env) {
     const url = new URL(req.url);
     const k = url.searchParams.get('k') || '';
 
@@ -383,9 +394,20 @@ export default {
     if (url.pathname === '/fix/request') return Response.redirect(url.origin + '/?k=' + encodeURIComponent(env.UPLOAD_KEY), 302);
     if (url.pathname === '/fix') return Response.redirect(url.origin + '/fix/', 302);
     if (env.ASSETS && url.pathname.startsWith('/fix/') && req.method === 'GET') {
-      const res = await env.ASSETS.fetch(req);
+      // Each view of the recovery page has an address of its own (/fix/auto ...); all of them are the one page.
+      const view = /^\/fix\/(auto|code|manual|weave|how|source|terms|privacy|youth|rules)$/.test(url.pathname);
+      let res = await env.ASSETS.fetch(view ? new Request(url.origin + '/fix/', req) : req);
+      // Visit counting (Cloudflare Web Analytics), only when a token is set. It is the one address the page may
+      // reach; the files a visitor picks still cannot be sent anywhere else, and the beacon does not read them.
+      const beacon = /^[0-9a-f]{32}$/.test(env.BEACON || '') ? env.BEACON : '';
+      const isPage = (res.headers.get('content-type') || '').includes('text/html');
+      if (beacon && isPage) {
+        res = new HTMLRewriter().on('body', { element(e) {
+          e.append(`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"${beacon}"}'></script>`, { html: true });
+        } }).transform(res);
+      }
       const out = new Response(res.body, res);
-      out.headers.set('content-security-policy', "default-src 'self'; connect-src 'none'; form-action 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'");
+      out.headers.set('content-security-policy', "default-src 'self'; connect-src " + (beacon ? 'https://cloudflareinsights.com' : "'none'") + "; form-action 'none'; script-src 'self' 'unsafe-inline'" + (beacon ? ' https://static.cloudflareinsights.com' : '') + "; style-src 'unsafe-inline'; font-src 'self'");
       out.headers.set('x-robots-tag', 'noindex');
       out.headers.set('cache-control', 'no-cache');
       return out;

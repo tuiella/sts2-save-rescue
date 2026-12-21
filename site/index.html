@@ -490,12 +490,20 @@ document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
   try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = '복사됨'; } catch { b.textContent = '직접 복사해 주세요'; }
 });
 
-// Views follow the address (#auto, #manual, #weave), so the browser's back button works.
+// Views follow the address (/fix/auto, /fix/manual, ...), so the browser's back button works and each view is
+// counted as a page of its own. Old links with #auto still open the right view.
 const VIEWS = ['home', 'auto', 'code', 'manual', 'weave', 'how', 'source', 'terms', 'privacy', 'youth', 'rules'];
+const pathOf = v => '/fix/' + (v === 'home' ? '' : v);
+function go(v, replace) {
+  if (location.pathname + location.hash !== pathOf(v)) history[replace ? 'replaceState' : 'pushState'](null, '', pathOf(v));
+  route();
+}
 function route() {
-  let v = location.hash.slice(1);
+  let v = location.hash.slice(1), fromHash = VIEWS.includes(v);
+  if (!fromHash) v = location.pathname.split('/').filter(Boolean).pop();
   if (!VIEWS.includes(v)) v = 'home';
   if (v === 'weave' && !state) v = 'manual';
+  if (fromHash || location.pathname !== pathOf(v)) history.replaceState(null, '', pathOf(v));
   for (const n of VIEWS) $('view-' + n).hidden = n !== v;
   document.querySelectorAll('header nav a').forEach(a => { if (a.getAttribute('href') === '#' + (v === 'weave' ? 'manual' : v)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   $('band-wrap').hidden = v !== 'home';
@@ -504,6 +512,13 @@ function route() {
   if (h && document.activeElement !== document.body) h.focus({ preventScroll: true });
 }
 addEventListener('hashchange', route);
+addEventListener('popstate', route);
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const v = a.getAttribute('href').slice(1);
+  if (VIEWS.includes(v)) { e.preventDefault(); go(v); }
+});
 
 function count(list) {
   let p = 0, r = 0;
@@ -558,7 +573,7 @@ $('start').onclick = () => {
     $('modded').value = /\/modded\/profile/.test(p) || !p ? '1' : '0';
     const n = /\/profile([123])\/saves\//.exec(p); if (n) $('profile').value = n[1];
   }
-  render(); location.hash = '#weave';
+  render(); go('weave');
 };
 $('older').onchange = e => { choices.addOlderMissing = e.target.checked; render(); };
 
