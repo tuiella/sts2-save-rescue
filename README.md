@@ -6,6 +6,8 @@ Slay the Spire 2에서 게임 버전이 바뀌거나 모드를 켜면서 사라�
 
 팬이 만든 비공식 도구이며 Mega Crit과 관련이 없습니다. Slay the Spire 2와 게임 내 그림, 이름의 권리는 Mega Crit에 있습니다.
 
+기록이 사라지기 전에 막아 주는 모드 **버전 지킴이(Version Save Keeper)** 도 이 저장소의 [`mod/`](mod/) 폴더에 있습니다. English / 中文: [mod/README.md](mod/README.md)
+
 ## 쓰는 방법
 
 | 방법 | 설명 |
@@ -34,6 +36,8 @@ Slay the Spire 2에서 게임 버전이 바뀌거나 모드를 켜면서 사라�
 | 폴더 | 내용 |
 |---|---|
 | `site/` | 복구 사이트. `index.html`(화면), `engine.js`(기록을 엮는 코드), `sts2-rescue.bat`(자동 복구 도구, Windows PowerShell 5.1) |
+| `mod/` | 버전 지킴이 모드. 베타와 정식 버전을 오갈 때 승패 기록이 지워지지 않게 합니다. 창작마당으로 배포합니다. |
+| `i18n/` | 사이트의 영어·중국어 번역(`tr.txt`)과 번역 사전·글꼴을 만드는 스크립트, 원격 복구 방어 장치 시험 |
 | `worker/` | 원격 복구용 Cloudflare Pages 함수. 저장 폴더를 받고, 코드로 복구 파일을 내어 줍니다. |
 | `tools/` | `make_assets.py`(게임 설치 폴더에서 그림을 꺼내고 글꼴을 줄임), `fetch.py`(받은 파일 내려받기), `scrub.py`(보관용 사본에서 계정 번호 지우기) |
 

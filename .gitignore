@@ -8,3 +8,6 @@ __pycache__/
 *.zip
 site/img/
 site/font/
+obj/
+bin/
+out/

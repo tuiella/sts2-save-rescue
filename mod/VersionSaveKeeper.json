@@ -1,0 +1,11 @@
+{
+  "id": "VersionSaveKeeper",
+  "name": "Version Save Keeper 版本存档守护",
+  "author": "301STUDIO",
+  "description": "Keeps your win/loss records when you switch between the beta and the stable version.",
+  "version": "v0.1.0",
+  "has_pck": false,
+  "has_dll": true,
+  "dependencies": [],
+  "affects_gameplay": false
+}
