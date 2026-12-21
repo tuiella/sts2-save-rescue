@@ -463,13 +463,17 @@ const json = (obj, status = 200) =>
 const LIMIT = { codes: 3, parts: 12, infos: 5, gates: 20, misses: 10, msgs: 5 };   // a day, except misses: an hour
 const hex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, '0')).join('');
 const sha = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
-const whoOf = async (req, env) => (await sha(env.ADMIN_KEY + '|who|' + (req.headers.get('cf-connecting-ip') || '-'))).slice(0, 20);
+// Three secrets, one job each: ADMIN_KEY opens the maintainer's doors, PEPPER hides addresses, SIGN_KEY signs passes.
+// Without its own secret a job is refused rather than done with another one.
+const whoOf = async (req, env) => (await sha(env.PEPPER + '|who|' + (req.headers.get('cf-connecting-ip') || '-'))).slice(0, 20);
+// Compared through a hash, so the time it takes tells nothing about how much of a guess was right.
+const same = async (a, b) => (await sha('cmp|' + a)) === (await sha('cmp|' + b));
 const day = () => new Date().toISOString().slice(0, 10), hour = () => new Date().toISOString().slice(0, 13);
 const seen = async (env, key) => Number(await env.DROP.get(key)) || 0;
 const bump = async (env, key, ttl) => { const n = (await seen(env, key)) + 1; await env.DROP.put(key, String(n), ttl ? { expirationTtl: ttl } : {}); return n; };
 const BLOCKED = '요청을 받을 수 없습니다. 문의: 301studio.games@gmail.com', TOO_MANY = '오늘 보낼 수 있는 횟수를 넘었습니다. 내일 다시 시도해 주세요.';
 // The pass a browser gets after the person check: good for an hour, for that sender only.
-const passFor = async (env, who, until) => until + '.' + (await sha(env.ADMIN_KEY + '|pass|' + who + '|' + until)).slice(0, 32);
+const passFor = async (env, who, until) => until + '.' + (await sha(env.SIGN_KEY + '|pass|' + who + '|' + until)).slice(0, 32);
 const passOk = async (env, who, pass) => { const until = Number(String(pass).split('.')[0]); return until > Date.now() && pass === await passFor(env, who, until); };
 // A real upload is a gzip stream that starts with our marker and a path inside a game or mods folder.
 async function looksLikeSaves(body) {
@@ -516,6 +520,7 @@ export default {
       });
     }
 
+    if (!env.PEPPER || !env.SIGN_KEY) return new Response('Not set up', { status: 503 });
     const who = await whoOf(req, env);
     const banned = () => env.DROP.get('ban:' + who);
     const needPass = async () => env.TURNSTILE_SECRET && env.TURNSTILE_SITEKEY && !(await passOk(env, who, req.headers.get('x-pass') || ''));
@@ -629,7 +634,8 @@ export default {
     }
 
     if (url.pathname.startsWith('/admin/')) {
-      if ((url.searchParams.get('a') || '') !== env.ADMIN_KEY) return new Response('Not found', { status: 404 });
+      const given = req.headers.get('x-admin') || url.searchParams.get('a') || '';
+      if (!env.ADMIN_KEY || env.ADMIN_KEY.length < 32 || !(await same(given, env.ADMIN_KEY))) return new Response('Not found', { status: 404 });
       const code = url.searchParams.get('code') || '';
       if (url.pathname === '/admin/dl-put' && req.method === 'POST' && /^[A-Z0-9]{6,12}:(beta|release)$/.test(code)) {
         const body = await req.arrayBuffer();

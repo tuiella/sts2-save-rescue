@@ -38,7 +38,7 @@ Slay the Spire 2에서 게임 버전이 바뀌거나 모드를 켜면서 사라�
 | `site/` | 복구 사이트. `index.html`(화면), `engine.js`(기록을 엮는 코드), `sts2-rescue.bat`(자동 복구 도구, Windows PowerShell 5.1) |
 | `mod/` | 버전 지킴이 모드. 베타와 정식 버전을 오갈 때 승패 기록이 지워지지 않게 합니다. 창작마당으로 배포합니다. |
 | `i18n/` | 사이트의 영어·중국어 번역(`tr.txt`)과 번역 사전·글꼴을 만드는 스크립트, 원격 복구 방어 장치 시험 |
-| `worker/` | 원격 복구용 Cloudflare Pages 함수. 저장 폴더를 받고, 코드로 복구 파일을 내어 줍니다. |
+| `worker/` | 원격 복구와 문의용 Cloudflare Pages 함수. 저장 폴더와 문의를 받고, 코드로 복구 파일을 내어 줍니다. 열쇠와 되살리는 순서는 [`RESTORE.md`](worker/RESTORE.md). |
 | `tools/` | `make_assets.py`(게임 설치 폴더에서 그림을 꺼내고 글꼴을 줄임), `fetch.py`(받은 파일 내려받기), `scrub.py`(보관용 사본에서 계정 번호 지우기) |
 
 게임 그림과 글꼴 파일은 저장소에 넣지 않았습니다. 그림은 `make_assets.py`가 각자 설치한 게임에서 꺼냅니다.
@@ -48,6 +48,7 @@ Slay the Spire 2에서 게임 버전이 바뀌거나 모드를 켜면서 사라�
 ## 문의
 
 - 버그와 제안: 이 저장소의 [Issues](https://github.com/tuiella/sts2-save-rescue/issues)
+- 로그인 없이 글과 게임 로그 보내기: 사이트의 [Contact us](https://sts2-save-rescue.pages.dev/contact)
 - 그 밖의 문의와 삭제 요청: 301studio.games@gmail.com
 
 이슈는 누구나 볼 수 있습니다. **저장 파일, 복구 코드, Steam 계정 번호는 이슈에 올리지 마세요.** 저장 파일을 보여 줘야 하면 사이트의 "원격 복구 요청하기"를 써 주세요.

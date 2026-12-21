@@ -1,8 +1,9 @@
 // Copy to wrangler.jsonc and fill in your own values. The real file is never committed.
+// ADMIN_KEY, PEPPER, SIGN_KEY and TURNSTILE_SECRET are not written here: they are encrypted secrets, see RESTORE.md.
 {
   "name": "sts2-save-rescue",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-01",
   "kv_namespaces": [{ "binding": "DROP", "id": "<your KV namespace id>" }],
-  "vars": { "UPLOAD_KEY": "<a long random string>", "ADMIN_KEY": "<another long random string>", "MAX_UPLOADS": "60", "BEACON": "<optional: Cloudflare Web Analytics site token>" }
+  "vars": { "UPLOAD_KEY": "<a long random string>", "MAX_UPLOADS": "60", "TURNSTILE_SITEKEY": "<optional: Turnstile site key>", "BEACON": "<optional: Cloudflare Web Analytics site token>" }
 }

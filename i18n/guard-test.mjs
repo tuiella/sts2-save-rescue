@@ -11,7 +11,7 @@ let fails = 0; const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL '
 const pack = async (path, marker = 'PDR1') => { const e = new TextEncoder(), p = e.encode(path), h = new DataView(new ArrayBuffer(16));
   h.setUint32(0, p.length, true); h.setFloat64(4, 1, true); h.setUint32(12, 5, true);
   return new Response(new Blob([e.encode(marker), new Uint8Array(h.buffer), p, e.encode('hello')]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(); };
-const env = { DROP: kv(), UPLOAD_KEY: 'u', ADMIN_KEY: 'a', MAX_UPLOADS: '60' };
+const env = { DROP: kv(), UPLOAD_KEY: 'u', ADMIN_KEY: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', PEPPER: 'p', SIGN_KEY: 's', MAX_UPLOADS: '60' };
 const call = (path, { ip = '1.1.1.1', method = 'GET', body, headers = {} } = {}, e = env) =>
   w.answer(new Request('https://x' + path, { method, body, headers: { 'cf-connecting-ip': ip, ...headers } }), e);
 const up = async (code, body, o = {}, e = env) => { const r = await call('/up?k=u', { method: 'POST', body, ...o, headers: { 'x-group': code, 'x-own': o.own || 'a'.repeat(24), 'x-part': String(o.part || 1), ...(o.headers || {}) } }, e); return [r.status, (await r.json()).error || '']; };
@@ -39,13 +39,13 @@ await env.DROP.put('dl:555555:beta', new ArrayBuffer(8), { metadata: { bytes: 8,
 check((await call('/r/555555', { ip: '5.5.5.5' })).status === 429, 'closed even for a right code');
 check((await call('/r/555555', { ip: '6.6.6.6' })).status === 200 && (await call('/r/555555/beta', { ip: '6.6.6.6' })).status === 200, 'a right code opens for someone else');
 check((await call('/r', { ip: '5.5.5.5' })).status === 200, 'the page that asks for the code still shows');
-const counted = await (await call('/admin/counts?a=a')).json();
+const counted = await (await call('/admin/counts?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).json();
 check(counted.length === 1 && counted[0].repaired === 1 && counted[0].downloads === 0, 'a repaired file fetched with a code is counted, a wrong code is not: ' + JSON.stringify(counted));
 
-const ban = await call('/admin/ban?a=a&id=333331', { method: 'POST' });
+const ban = await call('/admin/ban?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=333331', { method: 'POST' });
 check(ban.status === 200 && (await up('333332', good, { ip: '4.4.4.4' }))[0] === 403, 'a blocked sender is refused');
-check((await (await call('/admin/bans?a=a')).json())[0].code === '333331', 'the block is listed by its code');
-await call('/admin/unban?a=a&id=333331', { method: 'POST' });
+check((await (await call('/admin/bans?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).json())[0].code === '333331', 'the block is listed by its code');
+await call('/admin/unban?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=333331', { method: 'POST' });
 check((await up('333332', good, { ip: '4.4.4.4' }))[0] === 200, 'and accepted again once unblocked');
 check((await call('/admin/ban?id=333331', { method: 'POST' })).status === 404, 'blocking needs the admin key');
 
@@ -81,11 +81,20 @@ check((await msg({ text: 'needs the check' }, {}, env2))[0] === 403, 'with the c
 const g2 = await (await call('/contact/gate', { method: 'POST', body: 'good', ip: '8.8.8.8' }, env2)).json();
 check((await msg({ text: 'with a pass' }, { headers: { 'x-pass': g2.pass } }, env2))[0] === 200, 'the contact page gets a pass without a link key, and it works');
 check((await call('/gate', { method: 'POST', body: 'good' }, env2)).status === 403, 'the request box still needs its link key for a pass');
-const listed = await (await call('/admin/msgs?a=a')).json();
+const listed = await (await call('/admin/msgs?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).json();
 check(listed.some(x => x.id === m1[1].id && x.reply === true && x.log === 11 && !('who' in x && x.who)) && (await call('/admin/msgs?a=wrong')).status === 404, 'the maintainer can list messages; nobody else');
-check((await (await call('/admin/msg?a=a&id=' + m1[1].id)).json()).text === 'mods do not load', 'and read one');
-check((await call('/admin/ban?a=a&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await msg({ text: 'me again' }))[0] === 403, 'a sender can be blocked by a message number');
-await call('/admin/unban?a=a&id=' + m1[1].id, { method: 'POST' });
-check((await call('/admin/msg-delete?a=a&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await call('/admin/msg?a=a&id=' + m1[1].id)).status === 404, 'and a message can be deleted');
+check((await (await call('/admin/msg?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=' + m1[1].id)).json()).text === 'mods do not load', 'and read one');
+check((await call('/admin/ban?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await msg({ text: 'me again' }))[0] === 403, 'a sender can be blocked by a message number');
+await call('/admin/unban?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=' + m1[1].id, { method: 'POST' });
+check((await call('/admin/msg-delete?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=' + m1[1].id, { method: 'POST' })).status === 200 && (await call('/admin/msg?a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&id=' + m1[1].id)).status === 404, 'and a message can be deleted');
+
+// ---- the three secrets ----
+check((await call('/admin/msgs', { headers: { 'x-admin': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' } })).status === 200, 'the maintainer key also works as a header');
+check((await call('/admin/msgs?a=p')).status === 404 && (await call('/admin/msgs?a=s')).status === 404, 'the other two secrets open no door');
+check((await call('/admin/msgs?a=', {}, { ...env, ADMIN_KEY: '' })).status === 404 && (await call('/admin/msgs?a=undefined', {}, { ...env, ADMIN_KEY: undefined })).status === 404 && (await call('/admin/msgs?a=short', {}, { ...env, ADMIN_KEY: 'short' })).status === 404, 'no key or a short key set: the doors stay shut');
+check((await call('/contact/send', { method: 'POST', body: '{}' }, { ...env, PEPPER: undefined })).status === 503 && (await call('/contact/send', { method: 'POST', body: '{}' }, { ...env, SIGN_KEY: '' })).status === 503, 'without its own secret a job is refused');
+const envB = { ...env2, DROP: kv(), ADMIN_KEY: 'b'.repeat(40) };
+const gA = await (await call('/contact/gate', { method: 'POST', body: 'good', ip: '8.8.8.8' }, env2)).json(), gB = await (await call('/contact/gate', { method: 'POST', body: 'good', ip: '8.8.8.8' }, envB)).json();
+check(gA.pass.split('.')[1].length === 32 && (await msg({ text: 'after a key change' }, { headers: { 'x-pass': gA.pass } }, envB))[0] === 200, 'changing the maintainer key leaves passes and sender values as they were');
 globalThis.fetch = realFetch;
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
