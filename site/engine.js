@@ -227,7 +227,7 @@ function overlay(r, l, key) {
 function candidate(state, schema, migrated, id, s, opts) {
   const all = [...state.runs.values()].sort((a, b) => a.start - b.start);
   const isMine = r => { const me = counts(r.data) ? mine(r.data, state.account) : null; return me && me.character === id ? me : null; };
-  let ch, base = { w: 0, l: 0 }, picked;
+  let ch, base = { w: 0, l: 0 }, picked, odd = false;
   if (s === REPLAY) {
     ch = { id };
     for (const n of bucketNames(schema)) setBucket(ch, n, emptyBucket());
@@ -238,12 +238,22 @@ function candidate(state, schema, migrated, id, s, opts) {
     if (!src) return null;
     ch = clone(src);
     base = games(ch, schema);
+    odd = looksEdited(ch, schema);
     // Runs newer than this file's last counted run; optionally also older ones its own run folder never had.
     picked = all.filter(r => r.start > s.until || (opts.addOlderMissing && s.history && !s.history.has(r.name)));
   }
   let added = 0;
   for (const r of picked) { const me = isMine(r); if (me) { applyRun(ch, r.data, me, schema); added++; } }
-  return { ch, base, added, total: games(ch, schema) };
+  return { ch, base, added, odd, total: games(ch, schema) };
+}
+
+/**
+ * The game sets the fastest win time on every win, so wins without one were not written by the game: someone or
+ * something edited the file. Such a record is never the automatic choice.
+ */
+function looksEdited(ch, schema) {
+  for (const n of bucketNames(schema)) { const b = getBucket(ch, n); if (b && num(b.total_wins) > 0 && !(num(b.fastest_win_time) > 0)) return true; }
+  return false;
 }
 
 /**
@@ -273,7 +283,7 @@ function weave(state, choices) {
     return { key: g.key, name: g.name, unit: g.unit, pick: from ? pick : 'merge', merged: g.count(progress), cells: used.map(s => ({ source: s.id, value: g.count(migrated.get(s.id)) })) };
   });
 
-  const rows = [];
+  const rows = [], edited = new Set();
   for (const out of progress.character_stats) {
     const id = out.id, cells = [];
     for (const s of used) { const c = candidate(state, schema, migrated, id, s, choices); cells.push(c ? Object.assign(c, { source: s.id }) : { source: s.id, missing: true }); }
@@ -281,7 +291,7 @@ function weave(state, choices) {
     // Auto: the richest record among the files wins.
     const real = cells.filter(c => !c.missing);
     let best = null;
-    for (const c of real) { const n = c.total.w + c.total.l; if (!best || n >= best.total.w + best.total.l) best = c; }
+    for (const c of real) { if (c.odd) { edited.add(c.source); continue; } const n = c.total.w + c.total.l; if (!best || n >= best.total.w + best.total.l) best = c; }
     // The run folder usually holds runs the game never counted (other modes, other installs), so a rebuild is only
     // preferred when the files have lost most of the record: less than half of what the runs alone add up to.
     if (!best || (best.total.w + best.total.l) * 2 < replay.total.w + replay.total.l) best = replay;
@@ -297,6 +307,7 @@ function weave(state, choices) {
     const t = games(out, schema);
     if (t.w + t.l > 0 || real.some(c => c.base.w + c.base.l > 0)) rows.push({ id, cells, replay, chosen: chosen.source, auto: best.source, total: t });
   }
+  for (const s of used) if (edited.has(s.id)) warnings.push(`${s.label}: 게임이 쓴 것이 아닌, 손으로 고친 흔적이 있는 승패 기록이 있어 추천에서 뺐습니다. (이긴 기록은 있는데 최단 승리 시간이 없음)`);
   return { progress, schema, rows, groups, warnings, used };
 }
 

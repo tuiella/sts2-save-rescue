@@ -195,6 +195,14 @@ function Candidate($runs, $schema, $mig, $id, $src) {
   return [pscustomobject]@{ Ch = $ch; Base = $base; Added = $added; W = $t.w; L = $t.l; N = ($t.w + $t.l) }
 }
 
+function LooksEdited($p, $id, $schema) {
+  foreach ($c in $p['character_stats']) {
+    if ($c['id'] -cne $id) { continue }
+    foreach ($n in (BucketNames $schema)) { $b = GetBucket $c $n; if (($null -ne $b) -and ((Num $b['total_wins']) -gt 0) -and (-not ((Num $b['fastest_win_time']) -gt 0))) { return $true } }
+  }
+  return $false
+}
+
 function Weave($sources, $runs) {
   $schema = 0
   foreach ($s in $sources) { if ($s.Schema -gt $schema) { $schema = $s.Schema } }
@@ -205,7 +213,11 @@ function Weave($sources, $runs) {
   $progress['schema_version'] = $schema
   foreach ($out in $progress['character_stats']) {
     $id = $out['id']; $best = $null
-    foreach ($s in $sources) { $c = Candidate $runs $schema ($mig[$s.Id]) $id $s; if (($null -ne $c) -and (($null -eq $best) -or ($c.N -ge $best.N))) { $best = $c } }
+    foreach ($s in $sources) {
+      # The game sets the fastest win time on every win; wins without one were written by something else.
+      if (LooksEdited ($mig[$s.Id]) $id $schema) { $global:RescueEdited = $true; continue }
+      $c = Candidate $runs $schema ($mig[$s.Id]) $id $s; if (($null -ne $c) -and (($null -eq $best) -or ($c.N -ge $best.N))) { $best = $c }
+    }
     $replay = Candidate $runs $schema $null $id $null
     # The run folder usually holds runs the game never counted, so a rebuild is only preferred when the files have
     # lost most of the record: less than half of what the runs alone add up to.
@@ -435,7 +447,9 @@ try {
           continue
         }
         if ($g.Sources.Count -eq 0) { continue }
+        $global:RescueEdited = $false
         if ($pack) { $result = $given } else { $result = Weave $g.Sources $g.Runs }
+        if ($global:RescueEdited) { [void]$g.Notes.Add('손으로 고친 흔적이 있는 파일의 승패 기록은 쓰지 않았습니다.') }
         $schema = [int]$result['schema_version']
         # Older game versions read the records from the character entry itself; newer ones skip these lines.
         if ($schema -ge 27) { foreach ($c in $result['character_stats']) { $std = $c['standard_stats']; if (IsMap $std) { foreach ($k in $FLAT) { if ($std.ContainsKey($k)) { $c[$k] = $std[$k] } } } } }

@@ -1,5 +1,8 @@
 // Private drop box for Slay the Spire 2 profile folders.
 // The page packs the chosen folder in the browser (one gzip blob) and posts it here; it is kept in KV.
+// How long things stay before the store removes them by itself, in seconds.
+const KEEP_UPLOAD = 7 * 86400;   // received save folders, the answers sent with them, and the claim on a code
+const KEEP_REPAIR = 86400;       // a repaired file waiting to be downloaded
 const MAX_BYTES = 24 * 1024 * 1024; // KV value limit is 25 MiB
 
 const PAGE = `<!doctype html>
@@ -99,7 +102,7 @@ const PAGE = `<!doctype html>
 </div>
 
 <div class="box" id="done">전송 완료. 내 복구 코드<br><b id="code"></b><button class="ghost" id="copycode">복사</button>
-<div class="keep"><b>이 코드를 잊지 마세요.</b> 글이나 쪽지로 이 코드를 알려 주세요. 복구가 끝나면 <a id="rlink" href="/r" style="color:inherit">복구 파일 받기</a> 페이지에서 같은 코드로 내려받습니다.</div></div>
+<div class="keep"><b>이 코드를 잊지 마세요.</b> 글이나 쪽지로 이 코드를 알려 주세요. 보낸 파일은 7일 뒤 자동으로 삭제됩니다. 복구가 끝나면 <a id="rlink" href="/r" style="color:inherit">복구 파일 받기</a> 페이지에서 같은 코드로 내려받습니다. 복구 파일은 준비된 때부터 24시간 동안만 받을 수 있습니다.</div></div>
 
 <div class="box"><small>
 <b>무엇이 전송되나요?</b> 보내기를 누르기 전에는 아무것도 전송되지 않습니다. 고른 폴더 안의 슬더스2 저장 파일(진행도, 판별 기록, 설정)과 게임 로그, 모드 설명 파일만 전송됩니다. 다른 게임의 파일과 스크린샷은 보내지 않습니다. 폴더 이름에는 Steam 계정 번호(숫자)가, 로그에는 Windows 사용자 이름이 들어 있을 수 있습니다. 비밀번호나 결제 정보는 이 폴더들에 없습니다.<br>
@@ -259,7 +262,7 @@ ${files.map(f => `<a class="dl" href="/r/${code}/${f.v}"><button class="pick"><b
 </ol>
 </div>
 <div class="box"><small><b>주의할 점</b> 세이브 병합 모드(Saves Merger)는 빼고 실행하는 것을 권합니다. 게임에서 기록이 이상하게 보이면 더 진행하지 말고 게임을 끈 뒤 알려 주세요.<br>
-이 코드는 복구가 확인되면 삭제됩니다.</small></div>
+복구 파일은 준비된 때부터 24시간 동안만 받을 수 있고, 그 뒤에는 자동으로 삭제됩니다.</small></div>
 </main></body></html>`;
 
 const json = (obj, status = 200) =>
@@ -286,7 +289,7 @@ export default {
       if ((await env.DROP.list({ prefix: 'info:' })).keys.length >= 200) return json({ error: '접수함이 가득 찼습니다. 글로 알려 주세요' }, 429);
       const a = {};
       for (const [key, v] of Object.entries(body.answers || {}).slice(0, 12)) a[String(key).slice(0, 20)] = String(v).slice(0, 200);
-      await env.DROP.put('info:' + id, JSON.stringify({ at: new Date().toISOString(), answers: a }));
+      await env.DROP.put('info:' + id, JSON.stringify({ at: new Date().toISOString(), answers: a }), { expirationTtl: KEEP_UPLOAD });
       return json({ id });
     }
 
@@ -305,12 +308,13 @@ export default {
       const owner = await env.DROP.get('own:' + id);
       if (owner ? owner !== own : (await env.DROP.list({ prefix: 'dl:' + id + ':' })).keys.length > 0)
         return json({ error: '이미 쓰이고 있는 복구 코드입니다. 다른 숫자로 정해 주세요' }, 409);
-      if (!owner) await env.DROP.put('own:' + id, own, { expirationTtl: 60 * 86400 });
+      if (!owner) await env.DROP.put('own:' + id, own, { expirationTtl: KEEP_UPLOAD });
       const part = Math.min(99, Math.max(1, Number(req.headers.get('x-part') || 1) | 0));
       let note = '';
       try { note = decodeURIComponent(req.headers.get('x-note') || '').slice(0, 80); } catch {}
       await env.DROP.put('up:' + id + '-' + String(part).padStart(2, '0'), body, {
         metadata: { at: new Date().toISOString(), bytes: body.byteLength, files: Number(req.headers.get('x-files') || 0), note },
+        expirationTtl: KEEP_UPLOAD,
       });
       return json({ id });
     }
@@ -342,7 +346,7 @@ export default {
         let note = '';
         try { note = decodeURIComponent(req.headers.get('x-note') || '').slice(0, 400); } catch {}
         const name = (url.searchParams.get('name') || 'sts2-recovery.zip').replace(/[^A-Za-z0-9._-]/g, '');
-        await env.DROP.put('dl:' + code, body, { metadata: { at: new Date().toISOString(), bytes: body.byteLength, name, note } });
+        await env.DROP.put('dl:' + code, body, { metadata: { at: new Date().toISOString(), bytes: body.byteLength, name, note }, expirationTtl: KEEP_REPAIR });
         return json({ code });
       }
       if (url.pathname === '/admin/dl-list') {
