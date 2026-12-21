@@ -412,9 +412,9 @@ const I18N_DICT = {
 "What is used",
 "使用的素材"
 ],
-"글꼴: 경기천년바탕 (경기도가 무료로 배포하는 글꼴)": [
-"Font: Gyeonggi Cheonnyeon Batang (distributed free by Gyeonggi Province, Korea)",
-"字体：Gyeonggi Batang（韩国京畿道免费发布的字体）"
+"글꼴: 게임이 쓰는 것과 같은 글꼴입니다. 한국어 경기천년바탕(경기도), 영어 Kreon, 중국어 Source Han Serif SC(思源宋体). 영어와 중국어 글꼴은 SIL 오픈 폰트 라이선스로 배포됩니다.": [
+"Fonts: the same ones the game uses. Korean Gyeonggi Cheonnyeon Batang (Gyeonggi Province), English Kreon, Chinese Source Han Serif SC. The English and Chinese fonts are distributed under the SIL Open Font License.",
+"字体：与游戏使用的字体相同。韩语 Gyeonggi Batang（京畿道），英语 Kreon，中文 思源宋体（Source Han Serif SC）。英语和中文字体以 SIL 开放字体许可证发布。"
 ],
 "그림: Slay the Spire 2의 게임 내 그림. 권리는 Mega Crit에 있습니다.": [
 "Images: in-game art of Slay the Spire 2. Rights belong to Mega Crit.",

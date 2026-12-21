@@ -317,8 +317,8 @@ Automatic and manual recovery send no files out. The recovery tool downloads a r
 What is used
 使用的素材
 @119
-Font: Gyeonggi Cheonnyeon Batang (distributed free by Gyeonggi Province, Korea)
-字体：Gyeonggi Batang（韩国京畿道免费发布的字体）
+Fonts: the same ones the game uses. Korean Gyeonggi Cheonnyeon Batang (Gyeonggi Province), English Kreon, Chinese Source Han Serif SC. The English and Chinese fonts are distributed under the SIL Open Font License.
+字体：与游戏使用的字体相同。韩语 Gyeonggi Batang（京畿道），英语 Kreon，中文 思源宋体（Source Han Serif SC）。英语和中文字体以 SIL 开放字体许可证发布。
 @120
 Images: in-game art of Slay the Spire 2. Rights belong to Mega Crit.
 图片：Slay the Spire 2 的游戏内图片，版权归 Mega Crit 所有。

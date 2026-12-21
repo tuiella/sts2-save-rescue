@@ -8,6 +8,9 @@
 <style>
   /* one typeface everywhere, the one the game itself uses for Korean */
   @font-face{font-family:"Gyeonggi Batang";font-weight:400;font-display:swap;src:url("font/gyeonggi-batang-400.woff2") format("woff2")}
+  @font-face{font-family:"Rescue Latin";font-weight:300 700;font-display:swap;src:url("font/kreon.woff2") format("woff2")}
+  @font-face{font-family:"Rescue Han";font-weight:400;font-display:swap;src:url("font/source-han-serif-sc-500.woff2") format("woff2")}
+  @font-face{font-family:"Rescue Han";font-weight:700;font-display:swap;src:url("font/source-han-serif-sc-700.woff2") format("woff2")}
   @font-face{font-family:"Gyeonggi Batang";font-weight:700;font-display:swap;src:url("font/gyeonggi-batang-700.woff2") format("woff2")}
   :root{color-scheme:dark;
     --frame:#183749; --bg:#111a1f; --panel:#141f25; --panel-2:#1a2830; --edge:#0c1418; --line:#2b3d47;
@@ -158,7 +161,8 @@
   .langs button:hover svg{opacity:.9}
   .langs button[aria-pressed=true] svg{opacity:1;box-shadow:0 0 0 2px var(--gold)}
   .langs button:focus-visible{outline:2px solid var(--mint);outline-offset:-4px}
-  html[lang=zh-Hans]{--serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun","Gyeonggi Batang",serif;--sans:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun","Gyeonggi Batang",serif}
+  html[lang=zh-Hans]{--serif:"Rescue Han","Source Han Serif SC","Noto Serif SC","Songti SC","Gyeonggi Batang","SimSun",serif;--sans:"Rescue Han","Source Han Serif SC","Noto Serif SC","Songti SC","Gyeonggi Batang","SimSun",serif}
+  html[lang=en]{--serif:"Rescue Latin","Gyeonggi Batang","Batang",serif;--sans:"Rescue Latin","Gyeonggi Batang","Batang",serif}
   html[lang=zh-Hans] body,html[lang=en] body{word-break:normal}
   @media (max-width:480px){.langs{margin-left:auto;gap:0} .langs button{width:40px}}
 </style></head><body>
@@ -399,7 +403,7 @@
 <p>자동·수동 복구는 파일을 밖으로 보내지 않습니다. 복구 도구는 복구 코드를 입력했을 때만 이 사이트에서 복구 파일을 받습니다.</p>
 <h3>쓰인 것들</h3>
 <ul>
-  <li>글꼴: 경기천년바탕 (경기도가 무료로 배포하는 글꼴)</li>
+  <li>글꼴: 게임이 쓰는 것과 같은 글꼴입니다. 한국어 경기천년바탕(경기도), 영어 Kreon, 중국어 Source Han Serif SC(思源宋体). 영어와 중국어 글꼴은 SIL 오픈 폰트 라이선스로 배포됩니다.</li>
   <li>그림: Slay the Spire 2의 게임 내 그림. 권리는 Mega Crit에 있습니다.</li>
 </ul>
 </section>
