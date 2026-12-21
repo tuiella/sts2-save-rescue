@@ -3,6 +3,8 @@
 (function (root) {
 'use strict';
 
+// Warnings are worded through the page's translator when there is one (window.RescueT); without it they stay Korean.
+const tr = (text, ...a) => (typeof globalThis.RescueT === 'function' ? globalThis.RescueT(text, ...a) : text.replace(/\{(\d)\}/g, (_, n) => a[n]));
 const FLAT = ['total_wins', 'total_losses', 'fastest_win_time', 'best_win_streak', 'current_streak', 'badges'];
 const BUCKETS = ['standard_stats', 'standard_stats_multiplayer', 'blitz_stats', 'blitz_stats_multiplayer', 'dread_stats', 'dread_stats_multiplayer'];
 const ID_KEYS = ['id', 'character', 'ancient_id', 'encounter_id', 'enemy_id'];
@@ -343,13 +345,13 @@ function looksEdited(ch, schema) {
 function weave(state, choices) {
   const warnings = [];
   let used = state.sources.filter(s => choices.include[s.id] !== false);
-  if (!used.length) return { progress: null, rows: [], groups: [], warnings: ['고른 진행도 파일이 없습니다.'], used };
+  if (!used.length) return { progress: null, rows: [], groups: [], warnings: [tr('고른 진행도 파일이 없습니다.')], used };
   const schema = Math.max(...used.map(s => s.schema));
-  for (const s of used) if (!canMigrate(s.schema, schema)) warnings.push(`${s.label}: 형식 v${s.schema}은(는) v${schema}(으)로 바꿀 수 없어 제외했습니다.`);
+  for (const s of used) if (!canMigrate(s.schema, schema)) warnings.push(tr('{0}: 형식 v{1}은(는) v{2}(으)로 바꿀 수 없어 제외했습니다.', s.label, s.schema, schema));
   used = used.filter(s => canMigrate(s.schema, schema));
   const migrated = new Map(used.map(s => [s.id, migrate(s.data, schema)]));
   const ids = new Set(used.map(s => s.uniqueId).filter(Boolean));
-  if (ids.size > 1) warnings.push('서로 다른 프로필에서 나온 파일이 섞여 있습니다. 같은 프로필의 것만 남기려면 위 목록에서 빼 주세요.');
+  if (ids.size > 1) warnings.push(tr('서로 다른 프로필에서 나온 파일이 섞여 있습니다. 같은 프로필의 것만 남기려면 위 목록에서 빼 주세요.'));
 
   let progress = null;
   for (const s of used) progress = progress ? overlay(progress, migrated.get(s.id), '') : clone(migrated.get(s.id));
@@ -368,8 +370,8 @@ function weave(state, choices) {
     fromRuns = addSeen(state, progress);
     const g = groups.find(x => x.key === 'seen'), spec = GROUPS.find(x => x.key === 'seen');
     if (g) g.merged = spec.count(progress);
-    const parts = SEEN.filter(x => fromRuns[x[0]] > 0).map(x => `${x[3]} ${fromRuns[x[0]]}${x[4]}`);
-    if (parts.length) warnings.push('판 기록에서 도감에 빠져 있던 항목을 찾아 넣었습니다: ' + parts.join(', '));
+    const parts = SEEN.filter(x => fromRuns[x[0]] > 0).map(x => tr(x[3] + ' {0}' + x[4], fromRuns[x[0]]));
+    if (parts.length) warnings.push(tr('판 기록에서 도감에 빠져 있던 항목을 찾아 넣었습니다: {0}', parts.join(', ')));
   }
 
   const rows = [], edited = new Set();
@@ -396,7 +398,7 @@ function weave(state, choices) {
     const t = games(out, schema);
     if (t.w + t.l > 0 || real.some(c => c.base.w + c.base.l > 0)) rows.push({ id, cells, replay, chosen: chosen.source, auto: best.source, total: t });
   }
-  for (const s of used) if (edited.has(s.id)) warnings.push(`${s.label}: 게임이 쓴 것이 아닌, 손으로 고친 흔적이 있는 승패 기록이 있어 추천에서 뺐습니다. (이긴 기록은 있는데 최단 승리 시간이 없음)`);
+  for (const s of used) if (edited.has(s.id)) warnings.push(tr('{0}: 게임이 쓴 것이 아닌, 손으로 고친 흔적이 있는 승패 기록이 있어 추천에서 뺐습니다. (이긴 기록은 있는데 최단 승리 시간이 없음)', s.label));
   return { progress, schema, rows, groups, warnings, used, fromRuns };
 }
 

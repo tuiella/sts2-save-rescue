@@ -1,0 +1,711 @@
+@0
+<img src="img/stat_trophy.webp" alt="" width="38" height="38">StS2 Save Rescue
+<img src="img/stat_trophy.webp" alt="" width="38" height="38">尖塔2 战绩恢复
+@1
+Guide
+说明
+@2
+How it works
+恢复原理
+@3
+Open source
+开源
+@4
+The game's statistics screen. Each character has dozens of hours of playtime, yet shows 0 wins, 0 losses and a streak of 0.
+游戏的统计界面。每个角色都有几十小时的游玩时长，但胜负显示为 0 胜 0 负，连胜为 0。
+@5
+Restores profile records lost to mods or settings from the save files still on your PC.
+用电脑里剩下的存档文件，恢复因模组或设置而丢失的档案记录。
+@6
+How do you want to restore?
+要怎么恢复？
+@7
+Close the game first, and keep it closed until the restore is done.
+请先关闭游戏，恢复完成之前不要再打开。
+@8
+Automatic recovery <span class="pill mint">Recommended</span>
+自动恢复 <span class="pill mint">推荐</span>
+@9
+Download one file and run it. It finds your save files and repairs them by itself. No computer skills needed.
+下载一个文件并运行，它会自己找到存档并修好。不熟悉电脑也没关系。
+@10
+Use automatic
+使用自动恢复
+@11
+Manual recovery
+手动恢复
+@12
+Pick the folders yourself and choose, character by character, which file's record to use. The result comes as a zip.
+自己选择文件夹，并为每个角色挑选要用哪个文件里的记录。结果以 zip 下载。
+@13
+Choose myself
+自己选择
+@14
+Neither way sends your files anywhere. Everything is worked out on this PC.
+两种方式都不会把文件发送到任何地方，全部在这台电脑里计算。
+@15
+If it does not work on your own
+自己搞不定的时候
+@16
+If the tool stopped or the result looks wrong, send us your save folder. A person looks at it and returns a repaired file.
+如果工具中途停止或结果不对，请把存档文件夹发给我们。会有人亲自查看，并把修好的文件还给你。
+@17
+The save files you send travel over an encrypted connection and only the administrator reads them. No third party can. You choose a 6-digit recovery code when you send, and download the repaired file with the same code once it is ready.
+你发送的存档通过加密连接传输，只有管理员可以查看，第三方无法查看。发送时自己设定 6 位数字的恢复码，修好后用同一个恢复码下载。
+@18
+Request remote recovery (form in Korean)
+申请远程恢复（韩语页面）
+@19
+Restore with a code
+用恢复码恢复档案
+@20
+← Back to start
+← 返回首页
+@21
+Automatic recovery
+自动恢复
+@22
+Download one file, run it, done.
+下载一个文件，运行，就完成了。
+@23
+<b>Close the game first.</b> Do not open it again until the restore is done.
+<b>请先关闭游戏。</b>恢复完成之前不要再打开游戏。
+@24
+1. Get the recovery file
+1. 下载恢复文件
+@25
+sts2-rescue.bat
+sts2-rescue.bat
+@26
+Download the recovery file
+下载恢复文件
+@27
+If the browser says this type of file "isn't commonly downloaded", choose <b>Keep</b> (or Continue).
+如果浏览器提示“通常不会下载此类文件”，请点<b>保留</b>（或继续）。
+@28
+2. Run it
+2. 运行
+@29
+Double-click the downloaded <code>sts2-rescue.bat</code>.
+双击下载好的 <code>sts2-rescue.bat</code>。
+@30
+If a blue "Windows protected your PC" window appears, click <b>More info</b>, then <b>Run anyway</b>.
+如果出现蓝色的“Windows 已保护你的电脑”窗口，点<b>更多信息</b>，再点<b>仍要运行</b>。
+@31
+The black window (its text is in Korean) first asks for a recovery code ("복구 코드"). Type nothing and press <b>Enter</b>.
+黑色窗口（文字为韩语）会先询问恢复码（“복구 코드”）。什么都不要输入，直接按 <b>Enter</b>。
+@32
+It lists each character as "record now → record after restore". If it looks right, press <b>Enter</b>.
+窗口会按角色列出“现在的记录 → 恢复后的记录”。确认无误后按 <b>Enter</b>。
+@33
+When a green bar ("복구를 마쳤습니다", restore finished) appears, start the game and check.
+出现绿色提示条（“복구를 마쳤습니다”，恢复完成）后，打开游戏确认。
+@34
+<b>What does it do?</b> It finds the game's save folder, the Steam Cloud folder and old backups on this PC, weaves them so that the most records survive, and puts the result in place. The modded and unmodded profiles end up with the same record. You do not need to turn Steam Cloud off.<br> <b>What if it goes wrong?</b> Before changing anything it copies the files to <code>문서\슬더스2 복구 백업</code> (a folder in Documents). If there is nothing to change, it touches nothing.<br> <b>If it says the game version is newer than the tool knows</b>, your save files are untouched. Send them through <a href="request">Request remote recovery</a>.<br> <b>If you keep backups in another folder</b>, drag that folder onto the bat file and it is searched too. To choose the result yourself, use <a href="#manual">Manual</a>.
+<b>它做了什么？</b>它会找出这台电脑上的游戏存档文件夹、Steam 云文件夹和旧备份，按保留记录最多的方式合并，再放回原位。模组存档和原版存档会变成同样的记录。不需要关闭 Steam 云。<br> <b>出错了怎么办？</b>修改之前，它会先把原文件复制到 <code>문서\슬더스2 복구 백업</code>（“文档”里的文件夹）。如果没有需要修改的内容，就什么都不动。<br> <b>如果提示游戏版本比工具认识的更新</b>，你的存档没有被改动，请通过<a href="request">申请远程恢复</a>发给我们。<br> <b>如果备份放在别的文件夹</b>，把那个文件夹拖到 bat 文件上，它也会一起查找。想自己挑选结果，请用<a href="#manual">手动恢复</a>。
+@36
+Restore with a code
+用恢复码恢复档案
+@37
+This screen is for people who requested a remote recovery and were told it is ready.
+这个页面适用于已申请远程恢复、并收到“已修好”答复的人。
+@42
+It is the same file as in automatic recovery. If the browser says this type of file "isn't commonly downloaded", choose <b>Keep</b> (or Continue).
+和自动恢复用的是同一个文件。如果浏览器提示“通常不会下载此类文件”，请点<b>保留</b>（或继续）。
+@43
+2. Run it and enter the code
+2. 运行并输入恢复码
+@46
+When the black window (its text is in Korean) asks for a recovery code ("복구 코드"), type the <b>6 digits</b> you chose when sending and press <b>Enter</b>.
+黑色窗口（文字为韩语）询问恢复码（“복구 코드”）时，输入发送时设定的 <b>6 位数字</b>，然后按 <b>Enter</b>。
+@49
+<b>What does it do?</b> It downloads the recovery file prepared for that code from this site and puts it into the modded and unmodded profiles. It does not send any file from this PC.<br> <b>What if it goes wrong?</b> Before changing anything it copies the files to <code>문서\슬더스2 복구 백업</code> (a folder in Documents).<br> <b>If it says no recovery file is ready yet</b>, check the code, or run it again after you are told the recovery is ready. A recovery file can be downloaded for 24 hours from when it is prepared. After that, please request again.<br> <b>To put the files in yourself</b>, get them as a zip at <a href="/r">Get recovery file</a>.
+<b>它做了什么？</b>它会从本站下载为该恢复码准备好的恢复文件，并放进模组存档和原版存档。不会把这台电脑的文件发送出去。<br> <b>出错了怎么办？</b>修改之前，它会先把原文件复制到 <code>문서\슬더스2 복구 백업</code>（“文档”里的文件夹）。<br> <b>如果提示恢复文件还没准备好</b>，请再确认恢复码，或在收到“已修好”的答复后重新运行。恢复文件从准备好起 24 小时内可以下载，过期请重新申请。<br> <b>想自己放文件的话</b>，可以在<a href="/r">下载恢复文件</a>以压缩包形式下载。
+@52
+Pick every folder that may hold save files, then press Start.
+把可能有存档的文件夹都选上，然后点“开始恢复”。
+@53
+<b>Close the game first.</b> Do not open it again until the restore is done. Each launch can overwrite the backups that are left.
+<b>请先关闭游戏。</b>恢复完成之前不要再打开游戏。每次启动都可能覆盖掉剩下的备份。
+@54
+1. Game save folder
+1. 游戏存档文件夹
+@55
+Copy this path. <code id="p1">%APPDATA%\SlayTheSpire2</code><button class="ghost" data-copy="p1">Copy</button>
+复制下面的路径。<code id="p1">%APPDATA%\SlayTheSpire2</code><button class="ghost" data-copy="p1">复制</button>
+@56
+The button below opens a folder picker. Paste the path into the address bar at the top, press Enter, then click <b>Select Folder</b> (or Upload).
+点下面的按钮会弹出文件夹选择窗口。把路径粘贴到窗口顶部的地址栏，按 Enter，再点<b>选择文件夹</b>（或上传）。
+@57
+If the browser asks "Upload N files?", click <b>Upload</b>. That is only the browser's wording; the files do not leave this window.
+如果浏览器询问“要上传 N 个文件吗？”，请点<b>上传</b>。这只是浏览器的说法，文件不会离开这个窗口。
+@58
+Pick the save folder
+选择存档文件夹
+@59
+2. Steam Cloud folder
+2. Steam 云文件夹
+@60
+Old records that were not overwritten are often still here.
+没被覆盖的旧记录常常还留在这里。
+@61
+Path: <code id="p2">C:\Program Files (x86)\Steam\userdata</code><button class="ghost" data-copy="p2">Copy</button><br><small>If Steam is installed elsewhere, it is the userdata folder there.</small>
+路径：<code id="p2">C:\Program Files (x86)\Steam\userdata</code><button class="ghost" data-copy="p2">复制</button><br><small>如果 Steam 装在别处，就是那里的 userdata 文件夹。</small>
+@62
+Pick the Steam folder
+选择 Steam 文件夹
+@63
+3. Backups kept elsewhere
+3. 另外保存的备份
+@64
+Only if you have any. Add every folder where you copied save files. You can pick several times.
+有的话再添加。把复制过存档的文件夹全部加进来，可以多次选择。
+@65
+If you use the SaveGuard mod: <code id="p3">%APPDATA%\SlayTheSpire2_SaveGuard</code><button class="ghost" data-copy="p3">Copy</button>
+如果用了 SaveGuard 模组：<code id="p3">%APPDATA%\SlayTheSpire2_SaveGuard</code><button class="ghost" data-copy="p3">复制</button>
+@66
+Folders you copied yourself, or brought from another PC
+自己复制的文件夹，或从别的电脑拿来的文件夹
+@67
+Add a backup folder
+添加备份文件夹
+@68
+Start
+开始恢复
+@69
+<b>Where do the files go?</b> Nowhere. The files in the folders you pick are read and worked out inside this browser window only. They are not sent to a server and are gone when you close the window.<br> <b>What is read?</b> Only the game's progress files and run history (.run). No other file is opened.
+<b>文件会去哪里？</b>哪里都不去。所选文件夹里的文件只在这个浏览器窗口内读取和计算，不会发送到服务器，关闭窗口就消失。<br> <b>会读取什么？</b>只读取游戏的进度文件（progress）和对局记录（.run），不会打开其他文件。
+@70
+← Pick files again
+← 重新选择文件
+@71
+Weave the records
+合并记录
+@72
+The records in each file found are split into pieces. Choose which file to take each piece from, then download them as one.
+每个找到的文件里的记录都被拆成了若干部分。为每一部分选好用哪个文件的，就能合成一份下载。
+@73
+<img src="img/history.webp" alt="" width="160" height="99">Progress files found
+<img src="img/history.webp" alt="" width="160" height="99">找到的进度文件
+@74
+Files with identical content are shown as one. If a file from another profile got mixed in, untick it.
+内容完全相同的文件已合为一项。如果混进了其他档位的文件，请取消勾选。
+@75
+<img src="img/stat_swords.webp" alt="" width="96" height="96">Choose the pieces
+<img src="img/stat_swords.webp" alt="" width="96" height="96">选择各部分
+@76
+Click a cell to use that file's piece. The tick and mint border mark your choice, and <span class="pill orange">Best</span> marks the one that keeps the most records.
+点某一格就使用那个文件的内容。对勾和薄荷色边框表示当前选择，<span class="pill orange">推荐</span>表示保留记录最多的一项。
+@77
+Table for choosing pieces
+选择各部分的表格
+@78
+Also add older runs that are missing from the chosen file's run folder<br><small>Turn this on only when you played separately with and without mods and the records split. Otherwise the same run can be counted twice and inflate the record.</small>
+把所选文件的对局记录文件夹里没有的旧对局也加上<br><small>只有在开模组和不开模组分别游玩、记录分成两份时才打开。平时打开可能把同一局算两次，使记录虚高。</small>
+@79
+<img src="img/stat_chest.webp" alt="" width="96" height="96">Download as one
+<img src="img/stat_chest.webp" alt="" width="96" height="96">合成并下载
+@80
+Put it in:
+放到：
+@81
+Playing with mods
+开模组游玩
+@82
+Playing without mods
+不开模组游玩
+@83
+Profile number
+档位编号
+@84
+Profile 1
+档位 1
+@85
+Profile 2
+档位 2
+@86
+Profile 3
+档位 3
+@87
+Download the recovery file (zip)
+下载恢复文件（zip）
+@89
+How it works
+恢复原理
+@90
+Where lost records are found and how they are put back together.
+说明从哪里找回丢失的记录，以及如何重新拼好。
+@91
+Why records disappear
+记录为什么会消失
+@92
+When the game version changes, the format of the progress file changes too. If an older version of the game reads a newer-format file, it keeps only the fields it knows and saves again, so records such as wins and losses go back to 0. Starting with an empty profile the first time mods are turned on looks the same.
+游戏版本变化时，进度文件的格式也会变。旧版本的游戏读取新格式文件时，只保留自己认识的字段并重新保存，于是胜负等记录归零。第一次开模组时从空档位开始，看起来也是同样的情况。
+@93
+Where it looks
+从哪里找
+@94
+The progress file in the game's save folder, and its backup
+游戏存档文件夹里的进度文件及其备份
+@95
+Copies left in the Steam Cloud folder
+Steam 云文件夹里留下的副本
+@96
+Run history files, one per run
+对局记录文件，每局一个
+@97
+Backup folders you copied elsewhere
+另外复制保存的备份文件夹
+@98
+How it puts them together
+怎样拼起来
+@99
+Files with the same content are treated as one, and files are layered from oldest to newest. For numbers the larger one is kept; lists are joined.
+内容相同的文件合为一个，再从旧到新依次叠加。数字取较大的，列表取合并后的。
+@100
+For each character it picks the file that holds the most records, and adds the runs played after that file from the run history.
+为每个角色选出记录最多的文件，再用对局记录补上该文件之后打的对局。
+@101
+If the files left hold less than half of what the run history adds up to, it counts again from scratch using the run history alone.
+如果剩下的文件里的记录还不到对局记录总和的一半，就只用对局记录从头重新统计。
+@102
+Runs are counted by the game's own rules. Daily runs and custom games are not counted.
+统计对局时使用和游戏相同的规则。每日挑战和自定义游戏不计入。
+@103
+Older-format files are brought up to the new format with the same conversion steps the game uses.
+旧格式文件会按游戏自己的转换步骤升级到新格式。
+@104
+Safeguards
+安全措施
+@105
+Before changing anything, the files are copied to <code>문서\슬더스2 복구 백업</code> (a folder in Documents).
+修改之前，先把原文件复制到 <code>문서\슬더스2 복구 백업</code>（“文档”里的文件夹）。
+@106
+If it meets a file from a game version newer than the tool knows, it stops without touching it.
+遇到比工具认识的版本更新的游戏文件时，不做改动并停止。
+@107
+If there is nothing to change, it writes nothing.
+如果没有需要修改的内容，就什么都不写入。
+@109
+Open source
+开源
+@110
+The source of this site and the recovery tool is public on GitHub.
+本站和恢复工具的源代码已在 GitHub 公开。
+@111
+Open the GitHub repository
+打开 GitHub 仓库
+@112
+Bugs and suggestions
+问题反馈与建议
+@113
+Please leave them in the repository's <a href="https://github.com/tuiella/sts2-save-rescue/issues" target="_blank" rel="noopener">Issues</a>. Issues are public, so do not post save files, recovery codes or Steam account numbers.
+请写在仓库的 <a href="https://github.com/tuiella/sts2-save-rescue/issues" target="_blank" rel="noopener">Issues</a> 里。Issues 所有人都能看到，请不要上传存档、恢复码或 Steam 账号编号。
+@114
+Check it right here
+在这里直接查看
+@115
+<a href="engine.js">engine.js</a> — the code that weaves records in manual recovery. It runs only inside the browser.
+<a href="engine.js">engine.js</a> — 手动恢复中合并记录的代码，只在浏览器内运行。
+@116
+<a href="sts2-rescue.bat" download="sts2-rescue.bat">sts2-rescue.bat</a> — the automatic recovery tool. Open it in Notepad to read all of it.
+<a href="sts2-rescue.bat" download="sts2-rescue.bat">sts2-rescue.bat</a> — 自动恢复工具。用记事本打开就能看到全部内容。
+@117
+Automatic and manual recovery send no files out. The recovery tool downloads a recovery file from this site only when you enter a recovery code.
+自动恢复和手动恢复都不会向外发送文件。只有在输入恢复码时，恢复工具才会从本站下载恢复文件。
+@118
+What is used
+使用的素材
+@119
+Font: Gyeonggi Cheonnyeon Batang (distributed free by Gyeonggi Province, Korea)
+字体：Gyeonggi Batang（韩国京畿道免费发布的字体）
+@120
+Images: in-game art of Slay the Spire 2. Rights belong to Mega Crit.
+图片：Slay the Spire 2 的游戏内图片，版权归 Mega Crit 所有。
+@122
+Terms of use
+使用条款
+@123
+Effective 21 December 2026
+自 2026 年 12 月 21 日起施行
+@124
+1. The service
+1. 服务
+@125
+This site is a free tool, run by 301STUDIO, that restores Slay the Spire 2 save records. It is an unofficial fan-made tool and is not affiliated with Mega Crit.
+本站是由 301STUDIO 运营的免费工具，用于恢复 Slay the Spire 2 的存档记录。这是玩家制作的非官方工具，与 Mega Crit 无关。
+@126
+2. Use
+2. 使用
+@127
+Anyone can use it free of charge, with no sign-up.
+任何人都可以免费使用，无需注册。
+@128
+Use it only on your own save files. Sending someone else's files without permission, or guessing someone else's recovery code, is not allowed.
+请只用于自己的存档。禁止未经允许发送他人的文件，或试猜他人的恢复码。
+@129
+Mass access or automated requests that disrupt the service are not allowed.
+禁止妨碍服务的大量访问或自动化请求。
+@130
+3. Liability
+3. 责任
+@131
+The tool backs up files before changing them, but it does not guarantee the result. Please make one more backup of important save files yourself.
+工具会在修改前备份文件，但不保证恢复结果。重要的存档请自己再备份一次。
+@132
+The operator is not liable for loss of save files caused by using the tool, except in cases of intent or gross negligence.
+对于因使用工具造成的存档损失，除故意或重大过失外，运营者不承担责任。
+@133
+The service may change or stop without notice.
+服务可能在不事先通知的情况下变更或中止。
+@134
+4. Rights
+4. 权利
+@135
+Rights to Slay the Spire 2 and its in-game art and names belong to Mega Crit. Rights to the site and the recovery tool belong to 301STUDIO.
+Slay the Spire 2 及其游戏内图片、名称的权利归 Mega Crit 所有。本站和恢复工具的权利归 301STUDIO 所有。
+@137
+Privacy policy
+隐私政策
+@139
+1. Automatic and manual recovery
+1. 自动恢复和手动恢复
+@140
+Nothing is collected from your save files. The files are read and worked out only on your own computer and are not sent out.
+不会从存档中收集任何信息。文件只在用户自己的电脑里读取和计算，不会向外发送。
+@141
+2. What is received when you request remote recovery
+2. 申请远程恢复时会收到的内容
+@142
+The Slay the Spire 2 save files in the folders you pick (progress, run history, settings), game logs and mod description files
+你所选文件夹里的 Slay the Spire 2 存档（进度、对局记录、设置）、游戏日志、模组说明文件
+@143
+The Steam account number contained in those files. Game logs may contain your Windows user name.
+这些文件里包含的 Steam 账号编号。游戏日志里可能包含 Windows 用户名。
+@144
+The recovery code you choose and, if you wrote one, a nickname
+你设定的恢复码，以及填写了的话还有昵称
+@145
+Passwords and payment details are not received, and are not in these folders either.
+不会接收密码和付款信息，这些文件夹里也不包含它们。
+@146
+3. Purpose
+3. 使用目的
+@147
+They are used to restore the save record and find the cause, and to fix the tool so the same problem does not happen again. They are not used for advertising and are not given to third parties.
+用于恢复存档记录、查明原因，以及改进工具以免同样的问题再次发生。不用于广告，也不提供给第三方。
+@148
+4. Retention and deletion
+4. 保存与删除
+@149
+Once the recovery is confirmed, only a copy with identifying information such as the Steam account number and Windows user name removed is kept; the originals and the recovery file are deleted. The kept copy is used to improve the service and may be consulted when writing code that fixes bugs.
+确认恢复成功后，只保留一份删去了 Steam 账号编号、Windows 用户名等可识别身份信息的副本，原文件和恢复文件会被删除。保留的副本用于改进服务，在编写修复问题的代码时可能会参考。
+@150
+Even if the recovery is not confirmed, received files are deleted automatically 7 days after they arrive, and the recovery file prepared for you 24 hours after it is ready.
+即使未确认恢复成功，收到的文件也会在收到 7 天后自动删除，为你准备的恢复文件会在准备好 24 小时后自动删除。
+@151
+If you ask for deletion earlier, it is done at once. A copy with the identifying information removed cannot be traced to anyone, so it cannot be found and deleted separately.
+在此之前如果要求删除，会立即删除。删去身份信息的副本无法得知属于谁，因此无法单独找出并删除。
+@152
+Files are sent over an encrypted connection, stored in Cloudflare's storage, and read only by the administrator.
+文件通过加密连接传输，保存在 Cloudflare 的存储中，只有管理员可以查看。
+@153
+5. Contact and deletion requests
+5. 联系与删除请求
+@154
+For deletion, write to <a href="mailto:301studio.games@gmail.com">301studio.games@gmail.com</a> with your recovery code. Other questions are welcome by mail or as a <a href="https://github.com/tuiella/sts2-save-rescue/issues" target="_blank" rel="noopener">GitHub issue</a>. Issues are public, so do not post recovery codes or save files there.
+删除请求请连同恢复码发送到 <a href="mailto:301studio.games@gmail.com">301studio.games@gmail.com</a>。其他问题可以发邮件或提交 <a href="https://github.com/tuiella/sts2-save-rescue/issues" target="_blank" rel="noopener">GitHub issue</a>。issue 所有人都能看到，请不要上传恢复码和存档。
+@156
+Youth protection policy
+青少年保护政策
+@158
+This site only offers a tool that restores game save records. It has no boards, chat, advertising or payments, and carries nothing harmful to minors.
+本站只提供恢复游戏存档记录的工具，没有论坛、聊天、广告和付款，也不刊载对青少年有害的内容。
+@159
+Minors can use it without restriction. When sending files for remote recovery, we recommend checking the content together with a guardian.
+青少年也可以不受限制地使用。通过远程恢复发送文件时，建议和监护人一起确认内容。
+@160
+If you find harmful content, tell us at <a href="mailto:301studio.games@gmail.com">301studio.games@gmail.com</a>. We act as soon as we have checked.
+如果发现有害内容，请发送到 <a href="mailto:301studio.games@gmail.com">301studio.games@gmail.com</a>。确认后会立即处理。
+@162
+Principles
+运营原则
+@163
+<b>Back up first.</b> Before a save file is changed, the original is always copied aside.
+<b>先备份。</b>修改存档之前，一定先把原文件另外复制一份。
+@164
+<b>Stop when unsure.</b> A file in a format the tool does not know is left alone.
+<b>不认识就停下。</b>工具不认识的格式的文件不会去动。
+@165
+<b>No inflated records.</b> Only runs actually played are counted. Only what the remaining files and run history confirm is restored.
+<b>不虚增记录。</b>只统计实际打过的对局，只恢复剩余文件和对局记录能证实的部分。
+@166
+<b>Receive only what is needed.</b> Remote recovery receives only the save files needed for it, and only the administrator reads them. Once the recovery is confirmed, only a copy with identifying information removed is kept.
+<b>只接收必要的内容。</b>远程恢复只接收恢复所需的存档，且只有管理员可以查看。确认恢复成功后，只保留删去身份信息的副本。
+@167
+<b>The source is public.</b> Anyone can read the source of the site and the recovery tool on <a href="https://github.com/tuiella/sts2-save-rescue" target="_blank" rel="noopener">GitHub</a>.
+<b>公开源代码。</b>任何人都可以在 <a href="https://github.com/tuiella/sts2-save-rescue" target="_blank" rel="noopener">GitHub</a> 阅读本站和恢复工具的源代码。
+@168
+<b>No money.</b> No advertising, no payments.
+<b>不收钱。</b>没有广告，也没有付款。
+@169
+Terms and policies
+条款与政策
+@170
+Terms of use
+使用条款
+@171
+Privacy policy
+隐私政策
+@172
+Youth protection policy
+青少年保护政策
+@173
+Principles
+运营原则
+@= 슬더스2 기록 복구
+StS2 Save Rescue
+尖塔2 战绩恢复
+@= 복사
+Copy
+复制
+@= 복사됨
+Copied
+已复制
+@= 직접 복사해 주세요
+Please copy it by hand
+请手动复制
+@= 복구 시작 (진행도 파일 {0}개, 판 기록 {1}개)
+Start ({0} progress files, {1} runs)
+开始恢复（进度文件 {0} 个，对局记录 {1} 个）
+@= 복구 시작 (먼저 위에서 폴더를 골라 주세요)
+Start (pick a folder above first)
+开始恢复（请先在上面选择文件夹）
+@= 이 폴더에서 슬더스2 저장 파일을 찾지 못했습니다. 위에 적힌 폴더를 골랐는지 확인해 주세요.
+No Slay the Spire 2 save files were found in this folder. Please check that you picked the folder named above.
+在这个文件夹里没有找到尖塔2的存档。请确认选的是上面写的文件夹。
+@= 읽는 중… {0}/{1}
+Reading… {0}/{1}
+读取中… {0}/{1}
+@= 백업 폴더를 넣었습니다 · 더 추가하기
+Backup folder added · add another
+已添加备份文件夹 · 继续添加
+@= 저장 폴더를 골랐습니다 · 다시 고르기
+Save folder picked · pick again
+已选择存档文件夹 · 重新选择
+@= Steam 폴더를 골랐습니다 · 다시 고르기
+Steam folder picked · pick again
+已选择 Steam 文件夹 · 重新选择
+@= 진행도 파일 {0}개, 판 기록 {1}개를 찾았습니다.
+Found {0} progress files and {1} runs.
+找到进度文件 {0} 个，对局记录 {1} 个。
+@= 판 기록만 있습니다. 다른 폴더에서 진행도 파일이 나오면 함께 쓰입니다.
+Run history only. It is used together with a progress file found in another folder.
+只有对局记录。在其他文件夹找到进度文件时会一起使用。
+@= 읽지 못했습니다: {0}
+Could not read: {0}
+读取失败：{0}
+@= <b>이 도구가 모르는 새 게임 버전의 저장 파일(v{0})이 있어 멈췄습니다.</b> 잘못 엮으면 기록이 망가질 수 있습니다. 저장 파일은 그대로이니 안심하고, <a href="request">원격 복구 요청하기</a>로 보내 주세요.
+<b>Stopped: there is a save file from a game version newer than this tool knows (v{0}).</b> Weaving it wrongly could damage the record. Your save files are untouched. Please send them through <a href="request">Request remote recovery</a>.
+<b>已停止：存在比本工具认识的版本更新的游戏存档（v{0}）。</b>合并出错可能会损坏记录。你的存档没有被改动，请通过<a href="request">申请远程恢复</a>发给我们。
+@= 날짜 모름
+date unknown
+日期未知
+@= 베타 형식 (v{0})
+beta format (v{0})
+测试版格式（v{0}）
+@= 정식 형식 (v24)
+stable format (v24)
+正式版格式（v24）
+@= 형식 v{0}
+format v{0}
+格式 v{0}
+@= {0}승 {1}패
+{0}W {1}L
+{0} 胜 {1} 负
+@= 아이언클래드
+Ironclad
+铁甲战士
+@= 사일런트
+Silent
+静默猎手
+@= 리젠트
+Regent
+储君
+@= 네크로바인더
+Necrobinder
+亡灵契约师
+@= 디펙트
+Defect
+故障机器人
+@= 풀
+Fool
+愚者
+@= 무작위
+Random
+随机
+@= 교대
+Rotating
+轮换
+@=  <small>외 {0}곳에 같은 파일</small>
+ <small>same file in {0} more places</small>
+ <small>另有 {0} 处相同文件</small>
+@= {0}까지의 기록
+records up to {0}
+截至 {0} 的记录
+@=  <small>(파일 날짜로 추정)</small>
+ <small>(estimated from the file date)</small>
+ <small>（按文件日期推测）</small>
+@= 진행도 파일을 찾지 못했습니다.
+No progress file was found.
+没有找到进度文件。
+@= 읽지 못해 뺀 파일 {0}개:
+{0} files left out because they could not be read:
+因无法读取而排除的文件 {0} 个：
+@= 조각
+Piece
+部分
+@= 결과
+Result
+结果
+@= {0} 파일
+File {0}
+文件 {0}
+@= 판 기록만으로 다시 계산
+Recount from run history only
+只用对局记录重新统计
+@= 없음
+none
+无
+@= 판 기록 {0}개
+{0} runs
+对局记录 {0} 个
+@= 파일 {0} + 이후 {1}판
+file {0} + {1} later runs
+文件 {0} + 之后 {1} 局
+@= 파일 그대로
+file as it is
+文件原样
+@= 추천
+Best
+推荐
+@= 모두 합침
+all joined
+全部合并
+@= 이 파일 것만
+this file only
+只用此文件
+@= 결과: <b>{0}</b>, 판 기록 {1}개 (겹치는 것은 하나만), {2}
+Result: <b>{0}</b>, {1} runs (duplicates counted once), {2}
+结果：<b>{0}</b>，对局记录 {1} 个（重复的只算一个），{2}
+@= <br><small>베타 형식입니다. 정식판(v0.111)에서 열면 기록이 다시 지워지니 베타판에서 여세요.</small>
+<br><small>This is the beta format. Opening it in the stable version (v0.111) wipes the record again, so open it in the beta.</small>
+<br><small>这是测试版格式。用正式版（v0.111）打开会再次清空记录，请用测试版打开。</small>
+@= 쓸 수 있는 진행도 파일이 없습니다.
+There is no usable progress file.
+没有可用的进度文件。
+@= <계정번호>
+<account number>
+<账号编号>
+@= Steam 라이브러리에서 Slay the Spire 2 오른쪽 클릭 → 속성 → 일반 → "Steam 클라우드"를 끕니다.
+In your Steam library, right-click Slay the Spire 2 → Properties → General → turn "Steam Cloud" off.
+在 Steam 库中右键 Slay the Spire 2 → 属性 → 通用 → 关闭“Steam 云”。
+@= 지금 쓰는 저장 폴더를 다른 곳에 복사해 둡니다. (%APPDATA%\SlayTheSpire2)
+Copy your current save folder somewhere else. (%APPDATA%\SlayTheSpire2)
+把现在的存档文件夹复制到别处保存。（%APPDATA%\SlayTheSpire2）
+@= 내려받은 zip을 풀고, 안에 든 {0} 폴더를 아래 위치에 덮어씁니다.\n   %APPDATA%\SlayTheSpire2\steam\{1}\
+Unzip the download and put the {0} folder inside it over the one at the location below.\n   %APPDATA%\SlayTheSpire2\steam\{1}\
+解压下载的 zip，把里面的 {0} 文件夹覆盖到下面的位置。\n   %APPDATA%\SlayTheSpire2\steam\{1}\
+@= 게임을 켜서 기록을 확인하고 종료합니다.
+Start the game, check the record, and quit.
+打开游戏确认记录，然后退出。
+@= Steam 클라우드를 다시 켭니다. 충돌 창이 뜨면 "로컬 파일"을 고릅니다.
+Turn Steam Cloud back on. If a conflict window appears, choose "Local files".
+重新打开 Steam 云。如果弹出冲突窗口，选择“本地文件”。
+@= 클라우드를 끄지 않고 덮어쓰면 게임을 켤 때 Steam에 있던 예전 파일로 되돌아갑니다. 순서를 꼭 지켜 주세요.
+If you overwrite without turning the cloud off, the game goes back to the old file on Steam when it starts. Please keep to the order.
+如果不关闭云就覆盖，启动游戏时会变回 Steam 上的旧文件。请务必按顺序操作。
+@= 읽어주세요.txt
+README.txt
+请先阅读.txt
+@= 슬더스2 기록 복구 파일
+Slay the Spire 2 recovery files
+尖塔2 战绩恢复文件
+@= sts2-recovered.zip 을 내려받았습니다. (파일 {0}개)
+Downloaded sts2-recovered.zip. ({0} files)
+已下载 sts2-recovered.zip。（{0} 个文件）
+@= 넣는 방법
+How to put it in
+放入方法
+@= 만들지 못했습니다: {0}
+Could not create it: {0}
+生成失败：{0}
+@= 해금 (시대·업적)
+Unlocks (epochs, achievements)
+解锁（纪元、成就）
+@= 도감 (카드·유물·포션·이벤트)
+Compendium (cards, relics, potions, events)
+图鉴（卡牌、遗物、药水、事件）
+@= 카드·전투 통계
+Card and combat statistics
+卡牌与战斗统计
+@= 누적 수치 (플레이 시간 등)
+Totals (playtime and so on)
+累计数值（游玩时长等）
+@= 시대
+ epochs
+ 个纪元
+@= 개
+ items
+ 项
+@= 항목
+ entries
+ 条
+@= 시간
+ h
+ 小时
+@= 카드 {0}장
+{0} cards
+卡牌 {0} 张
+@= 유물 {0}개
+{0} relics
+遗物 {0} 个
+@= 포션 {0}개
+{0} potions
+药水 {0} 个
+@= 이벤트 {0}개
+{0} events
+事件 {0} 个
+@= 막 {0}개
+{0} acts
+幕 {0} 个
+@= 고른 진행도 파일이 없습니다.
+No progress file is selected.
+没有选中的进度文件。
+@= {0}: 형식 v{1}은(는) v{2}(으)로 바꿀 수 없어 제외했습니다.
+{0}: format v{1} cannot be converted to v{2}, so it was left out.
+{0}：格式 v{1} 无法转换为 v{2}，已排除。
+@= 서로 다른 프로필에서 나온 파일이 섞여 있습니다. 같은 프로필의 것만 남기려면 위 목록에서 빼 주세요.
+Files from different profiles are mixed. To keep one profile only, untick the others in the list above.
+混有来自不同档位的文件。如果只想保留同一档位的，请在上面的列表中取消勾选。
+@= 판 기록에서 도감에 빠져 있던 항목을 찾아 넣었습니다: {0}
+Entries missing from the compendium were found in the run history and added: {0}
+已从对局记录中找出图鉴缺少的条目并补上：{0}
+@= {0}: 게임이 쓴 것이 아닌, 손으로 고친 흔적이 있는 승패 기록이 있어 추천에서 뺐습니다. (이긴 기록은 있는데 최단 승리 시간이 없음)
+{0}: it has a win/loss record that looks edited by hand rather than written by the game, so it is not recommended. (wins without a fastest win time)
+{0}：其中的胜负记录有手动修改的痕迹，不像是游戏写入的，因此不作为推荐。（有胜场却没有最快通关时间）
+@= 읽을 수 없는 판 기록
+unreadable run file
+无法读取的对局记录
+@= 깨진 파일
+broken file
+文件损坏
+@= 진행도 파일이 아님
+not a progress file
+不是进度文件
+@= 이 도구가 모르는 새 게임 버전 (v{0})
+game version newer than this tool knows (v{0})
+比本工具认识的版本更新的游戏版本（v{0}）
+@= 게임의 진행도 형식이 아님 (v{0})
+not the game's progress format (v{0})
+不是游戏的进度格式（v{0}）

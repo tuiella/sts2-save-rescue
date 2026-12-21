@@ -151,6 +151,16 @@
   }
   @media (max-width:480px){header .in{padding:8px 12px;gap:2px 4px;flex-wrap:wrap} header .name{font-size:17px;gap:6px;white-space:nowrap} header .name img{width:28px;height:28px} header nav{gap:0} header nav a{font-size:15px;padding:0 6px;white-space:nowrap}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  /* language buttons */
+  .langs{display:flex;gap:6px;margin-left:8px}
+  .langs button{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;background:none;border:0;border-radius:var(--r);cursor:pointer}
+  .langs svg{width:30px;height:20px;border-radius:3px;box-shadow:0 0 0 1px rgba(255,255,255,.35);opacity:.55;transition:opacity var(--ease),box-shadow var(--ease)}
+  .langs button:hover svg{opacity:.9}
+  .langs button[aria-pressed=true] svg{opacity:1;box-shadow:0 0 0 2px var(--gold)}
+  .langs button:focus-visible{outline:2px solid var(--mint);outline-offset:-4px}
+  html[lang=zh-Hans]{--serif:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun","Gyeonggi Batang",serif;--sans:"Noto Serif SC","Source Han Serif SC","Songti SC","SimSun","Gyeonggi Batang",serif}
+  html[lang=zh-Hans] body,html[lang=en] body{word-break:normal}
+  @media (max-width:480px){.langs{margin-left:auto;gap:0} .langs button{width:40px}}
 </style></head><body>
 
 <header><div class="in">
@@ -475,19 +485,27 @@
 <input type="file" id="pick0" webkitdirectory multiple hidden>
 <input type="file" id="pick1" webkitdirectory multiple hidden>
 <input type="file" id="pick2" webkitdirectory multiple hidden>
+<script src="i18n-dict.js"></script>
+<script src="i18n.js"></script>
 <script src="engine.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const LABEL = ['저장 폴더', 'Steam 폴더', '백업 폴더'];
+const T = I18N.t;
+window.RescueT = T;                 // engine.js words its warnings through this
 const CHAR = { IRONCLAD: '아이언클래드', SILENT: '사일런트', REGENT: '리젠트', NECROBINDER: '네크로바인더', DEFECT: '디펙트', FOOL: '풀', RANDOM_CHARACTER: '무작위', ROTATING_CHARACTER: '교대' };
 const picked = [[], [], []];       // per slot: [{ path, text, lastModified }]
-let extra = 0, state = null, result = null, busy = false;
+let extra = 0, state = null, result = null, busy = false, tooNew = 0, lastExport = null;
+// Texts set by the script are remembered as functions, so a language change can word them again.
+const said = new Map();
+const say = (el, f) => { said.set(el, f); el.textContent = f(); };
 const choices = { include: {}, chars: {}, groups: {}, addOlderMissing: false };
 
-document.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => {
-  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = '복사됨'; } catch { b.textContent = '직접 복사해 주세요'; }
+document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-copy]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = T('복사됨'); } catch { b.textContent = T('직접 복사해 주세요'); }
 });
 
 // Views follow the address (/fix/auto, /fix/manual, ...), so the browser's back button works and each view is
@@ -528,7 +546,7 @@ function count(list) {
 function refresh() {
   const all = picked.flat(), c = count(all);
   $('start').disabled = busy || c.p === 0;
-  $('start').textContent = c.p ? `복구 시작 (진행도 파일 ${c.p}개, 판 기록 ${c.r}개)` : '복구 시작 (먼저 위에서 폴더를 골라 주세요)';
+  $('start').textContent = c.p ? T('복구 시작 (진행도 파일 {0}개, 판 기록 {1}개)', c.p, c.r) : T('복구 시작 (먼저 위에서 폴더를 골라 주세요)');
 }
 document.querySelectorAll('button.pick').forEach(b => {
   const slot = Number(b.dataset.slot);
@@ -537,35 +555,33 @@ document.querySelectorAll('button.pick').forEach(b => {
     const all = [...e.target.files];
     e.target.value = '';
     if (!all.length) return;
-    const log = t => { $('log' + slot).textContent = t; };
+    const log = f => say($('log' + slot), f);
     // In the Steam folder only this game's own subfolder (app 2868840) is looked at.
     const files = all.filter(f => Rescue.wanted(f.webkitRelativePath, f.size) && (slot !== 1 || /(^|\/)2868840\//.test(f.webkitRelativePath)));
-    if (!files.length) { log('이 폴더에서 슬더스2 저장 파일을 찾지 못했습니다. 위에 적힌 폴더를 골랐는지 확인해 주세요.'); return; }
+    if (!files.length) { log(() => T('이 폴더에서 슬더스2 저장 파일을 찾지 못했습니다. 위에 적힌 폴더를 골랐는지 확인해 주세요.')); return; }
     busy = true; refresh();
     const prefix = slot === 2 ? 'backup' + (++extra) : ['game', 'steam'][slot], read = [];
     try {
       for (let i = 0; i < files.length; i++) {
         read.push({ path: prefix + '/' + files[i].webkitRelativePath, text: await files[i].text(), lastModified: files[i].lastModified });
-        if (i % 50 === 0) log(`읽는 중… ${i + 1}/${files.length}`);
+        if (i % 50 === 0) log(() => T('읽는 중… {0}/{1}', i + 1, files.length));
       }
       picked[slot] = slot === 2 ? picked[slot].concat(read) : read;
       const c = count(picked[slot]);
-      b.textContent = slot === 2 ? '백업 폴더를 넣었습니다 · 더 추가하기' : LABEL[slot] + '를 골랐습니다 · 다시 고르기'; b.classList.add('done');
-      log(`진행도 파일 ${c.p}개, 판 기록 ${c.r}개를 찾았습니다.` + (c.p === 0 ? '\n판 기록만 있습니다. 다른 폴더에서 진행도 파일이 나오면 함께 쓰입니다.' : ''));
-    } catch (err) { log('읽지 못했습니다: ' + err.message); }
+      say(b, () => T(['저장 폴더를 골랐습니다 · 다시 고르기', 'Steam 폴더를 골랐습니다 · 다시 고르기', '백업 폴더를 넣었습니다 · 더 추가하기'][slot])); b.classList.add('done');
+      log(() => T('진행도 파일 {0}개, 판 기록 {1}개를 찾았습니다.', c.p, c.r) + (c.p === 0 ? '\n' + T('판 기록만 있습니다. 다른 폴더에서 진행도 파일이 나오면 함께 쓰입니다.') : ''));
+    } catch (err) { log(() => T('읽지 못했습니다: {0}', err.message)); }
     busy = false; refresh();
   };
 });
 
 $('start').onclick = () => {
   state = Rescue.scan(picked.flat());
-  $('toonew').hidden = !state.tooNew;
-  if (state.tooNew) {
-    $('toonew').innerHTML = `<b>이 도구가 모르는 새 게임 버전의 저장 파일(v${state.tooNew})이 있어 멈췄습니다.</b> 잘못 엮으면 기록이 망가질 수 있습니다. 저장 파일은 그대로이니 안심하고, <a href="request">원격 복구 요청하기</a>로 보내 주세요.`;
-    state = null; $('toonew').scrollIntoView({ block: 'center' }); return;
-  }
+  tooNew = state.tooNew || 0;
+  showTooNew();
+  if (tooNew) { state = null; $('toonew').scrollIntoView({ block: 'center' }); return; }
   choices.include = {}; choices.chars = {}; choices.groups = {};
-  $('howto').hidden = true; $('exlog').textContent = '';
+  $('howto').hidden = true; $('exlog').textContent = ''; lastExport = null;
   // Where the newest file came from is the best guess for where the result goes.
   const newest = state.sources[state.sources.length - 1];
   if (newest) {
@@ -575,12 +591,18 @@ $('start').onclick = () => {
   }
   render(); go('weave');
 };
+function showTooNew() {
+  $('toonew').hidden = !tooNew;
+  if (tooNew) $('toonew').innerHTML = T('<b>이 도구가 모르는 새 게임 버전의 저장 파일(v{0})이 있어 멈췄습니다.</b> 잘못 엮으면 기록이 망가질 수 있습니다. 저장 파일은 그대로이니 안심하고, <a href="request">원격 복구 요청하기</a>로 보내 주세요.', tooNew);
+}
 $('older').onchange = e => { choices.addOlderMissing = e.target.checked; render(); };
 
-const day = sec => { if (!sec) return '날짜 모름'; const d = new Date(sec * 1000), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
-const fmt = s => s >= 27 ? '베타 형식 (v' + s + ')' : s === 24 ? '정식 형식 (v24)' : '형식 v' + s;
-const wl = t => `${t.w}승 ${t.l}패`;
-const charName = id => CHAR[id.replace('CHARACTER.', '')] || id.replace('CHARACTER.', '');
+const day = sec => { if (!sec) return T('날짜 모름'); const d = new Date(sec * 1000), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const fmt = s => s >= 27 ? T('베타 형식 (v{0})', s) : s === 24 ? T('정식 형식 (v24)') : T('형식 v{0}', s);
+const wl = t => T('{0}승 {1}패', t.w, t.l);
+const charName = id => CHAR[id.replace('CHARACTER.', '')] ? T(CHAR[id.replace('CHARACTER.', '')]) : id.replace('CHARACTER.', '');
+// reasons from engine.js: the ones that end in a format number share one wording
+const why = s => { const m = /^(.*\(v)(\d+)\)$/.exec(s); return m ? T(m[1] + '{0})', m[2]) : T(s); };
 const PIC = { IRONCLAD: 1, SILENT: 1, REGENT: 1, NECROBINDER: 1, DEFECT: 1, FOOL: 1 };
 const GROUP_PIC = { unlocks: 'trophy', seen: 'cards', stats: 'swords', totals: 'clock' };
 const pic = (file, cls) => `<img class="${cls}" src="img/${file}.webp" alt="" width="40" height="40">`;
@@ -594,32 +616,32 @@ function render() {
     let w = 0, l = 0;
     for (const c of s.data.character_stats) { const t = Rescue.games(c, s.schema); w += t.w; l += t.l; }
     const on = choices.include[s.id] !== false;
-    const more = s.paths.length > 1 ? ` <small>외 ${s.paths.length - 1}곳에 같은 파일</small>` : '';
+    const more = s.paths.length > 1 ? T(' <small>외 {0}곳에 같은 파일</small>', s.paths.length - 1) : '';
     return `<label class="src${on ? '' : ' off'}"><input type="checkbox" data-src="${s.id}" ${on ? 'checked' : ''}>
-      <div><span class="tag">${s.label}</span><b>${wl({ w, l })}</b> · ${fmt(s.schema)} · ${day(s.until)}까지의 기록${s.untilFrom === 'file' ? ' <small>(파일 날짜로 추정)</small>' : ''}
+      <div><span class="tag">${s.label}</span><b>${wl({ w, l })}</b> · ${fmt(s.schema)} · ${T('{0}까지의 기록', day(s.until))}${s.untilFrom === 'file' ? T(' <small>(파일 날짜로 추정)</small>') : ''}
       <div class="path">${esc(shortPath(s.paths[0]))}${more}</div></div></label>`;
-  }).join('') || '진행도 파일을 찾지 못했습니다.';
+  }).join('') || T('진행도 파일을 찾지 못했습니다.');
   $('sources').querySelectorAll('input').forEach(i => i.onchange = () => { choices.include[i.dataset.src] = i.checked; render(); });
 
-  const warn = result.warnings.concat(state.skipped.length ? [`읽지 못해 뺀 파일 ${state.skipped.length}개: ` + state.skipped.slice(0, 3).map(s => shortPath(s.path) + ' (' + s.why + ')').join(', ') + (state.skipped.length > 3 ? ' …' : '')] : []);
+  const warn = result.warnings.concat(state.skipped.length ? [T('읽지 못해 뺀 파일 {0}개:', state.skipped.length) + ' ' + state.skipped.slice(0, 3).map(s => shortPath(s.path) + ' (' + why(s.why) + ')').join(', ') + (state.skipped.length > 3 ? ' …' : '')] : []);
   $('warnings').hidden = !warn.length;
   $('warnings').innerHTML = warn.map(esc).join('<br>');
 
   // weave table
   const used = result.used || [];
-  let h = '<tr><th scope="col">조각</th><th scope="col">결과</th>' + used.map(s => `<th scope="col"><span class="tag">${s.label}</span> 파일</th>`).join('') + '<th scope="col">판 기록만으로 다시 계산</th></tr>';
+  let h = `<tr><th scope="col">${T('조각')}</th><th scope="col">${T('결과')}</th>` + used.map(s => `<th scope="col">${T('{0} 파일', `<span class="tag">${s.label}</span>`)}</th>`).join('') + `<th scope="col">${T('판 기록만으로 다시 계산')}</th></tr>`;
   for (const r of result.rows || []) {
     const cell = (c, key) => {
-      if (c.missing) return '<td><div class="cell none">없음</div></td>';
-      const how = key === Rescue.REPLAY ? `<small>판 기록 ${c.added}개</small>` : (c.added ? `<small>파일 ${wl(c.base)} + 이후 ${c.added}판</small>` : '<small>파일 그대로</small>');
-      return `<td><button class="cell${r.chosen === key ? ' on' : ''}" aria-pressed="${r.chosen === key}" data-char="${r.id}" data-pick="${key}">${r.chosen === key ? CK : ''}${wl(c.total)}${r.auto === key ? '<span class="rec">추천</span>' : ''}${how}</button></td>`;
+      if (c.missing) return `<td><div class="cell none">${T('없음')}</div></td>`;
+      const how = '<small>' + (key === Rescue.REPLAY ? T('판 기록 {0}개', c.added) : (c.added ? T('파일 {0} + 이후 {1}판', wl(c.base), c.added) : T('파일 그대로'))) + '</small>';
+      return `<td><button class="cell${r.chosen === key ? ' on' : ''}" aria-pressed="${r.chosen === key}" data-char="${r.id}" data-pick="${key}">${r.chosen === key ? CK : ''}${wl(c.total)}${r.auto === key ? `<span class="rec">${T('추천')}</span>` : ''}${how}</button></td>`;
     };
     h += `<tr><td class="name">${PIC[r.id.replace('CHARACTER.', '')] ? pic('icon_' + r.id.replace('CHARACTER.', '').toLowerCase(), 'ic') : '<span class="ic"></span>'}<b>${esc(charName(r.id))}</b></td><td class="res">${wl(r.total)}</td>` + r.cells.map(c => cell(c, c.source)).join('') + cell(r.replay, Rescue.REPLAY) + '</tr>';
   }
   (result.groups || []).forEach((g, i) => {
-    h += `<tr${i === 0 ? ' class="sep"' : ''}><td class="name">${pic('stat_' + GROUP_PIC[g.key], 'ic')}<b>${esc(g.name)}</b></td>
-      <td><button class="cell${g.pick === 'merge' ? ' on' : ''}" aria-pressed="${g.pick === 'merge'}" data-group="${g.key}" data-pick="merge">${g.pick === 'merge' ? CK : ''}${g.merged}${g.unit}<span class="rec">추천</span><small>모두 합침</small></button></td>`
-      + g.cells.map(c => `<td><button class="cell${g.pick === c.source ? ' on' : ''}" aria-pressed="${g.pick === c.source}" data-group="${g.key}" data-pick="${c.source}">${g.pick === c.source ? CK : ''}${c.value}${g.unit}<small>이 파일 것만</small></button></td>`).join('') + '<td></td></tr>';
+    h += `<tr${i === 0 ? ' class="sep"' : ''}><td class="name">${pic('stat_' + GROUP_PIC[g.key], 'ic')}<b>${esc(T(g.name))}</b></td>
+      <td><button class="cell${g.pick === 'merge' ? ' on' : ''}" aria-pressed="${g.pick === 'merge'}" data-group="${g.key}" data-pick="merge">${g.pick === 'merge' ? CK : ''}${g.merged}${T(g.unit)}<span class="rec">${T('추천')}</span><small>${T('모두 합침')}</small></button></td>`
+      + g.cells.map(c => `<td><button class="cell${g.pick === c.source ? ' on' : ''}" aria-pressed="${g.pick === c.source}" data-group="${g.key}" data-pick="${c.source}">${g.pick === c.source ? CK : ''}${c.value}${T(g.unit)}<small>${T('이 파일 것만')}</small></button></td>`).join('') + '<td></td></tr>';
   });
   const act = document.activeElement, key = act && act.dataset ? [act.dataset.char, act.dataset.group, act.dataset.pick] : null;
   $('grid').innerHTML = h;
@@ -631,35 +653,50 @@ function render() {
   for (const r of result.rows || []) { w += r.total.w; l += r.total.l; }
   $('export').disabled = !result.progress;
   $('summary').innerHTML = result.progress
-    ? `결과: <b>${wl({ w, l })}</b>, 판 기록 ${state.runs.size}개 (겹치는 것은 하나만), ${fmt(result.schema)}`
-      + (result.schema >= 27 ? '<br><small>베타 형식입니다. 정식판(v0.111)에서 열면 기록이 다시 지워지니 베타판에서 여세요.</small>' : '')
-    : '쓸 수 있는 진행도 파일이 없습니다.';
+    ? T('결과: <b>{0}</b>, 판 기록 {1}개 (겹치는 것은 하나만), {2}', wl({ w, l }), state.runs.size, fmt(result.schema))
+      + (result.schema >= 27 ? T('<br><small>베타 형식입니다. 정식판(v0.111)에서 열면 기록이 다시 지워지니 베타판에서 여세요.</small>') : '')
+    : T('쓸 수 있는 진행도 파일이 없습니다.');
 }
 
+function howto(x) {
+  const steps = [
+    T('Steam 라이브러리에서 Slay the Spire 2 오른쪽 클릭 → 속성 → 일반 → "Steam 클라우드"를 끕니다.'),
+    T('지금 쓰는 저장 폴더를 다른 곳에 복사해 둡니다. (%APPDATA%\\SlayTheSpire2)'),
+    T('내려받은 zip을 풀고, 안에 든 {0} 폴더를 아래 위치에 덮어씁니다.\n   %APPDATA%\\SlayTheSpire2\\steam\\{1}\\', x.dest.modded ? 'modded' : 'profile' + x.dest.profile, x.acct || T('<계정번호>')),
+    T('게임을 켜서 기록을 확인하고 종료합니다.'),
+    T('Steam 클라우드를 다시 켭니다. 충돌 창이 뜨면 "로컬 파일"을 고릅니다.'),
+  ];
+  return { steps, note: T('클라우드를 끄지 않고 덮어쓰면 게임을 켤 때 Steam에 있던 예전 파일로 되돌아갑니다. 순서를 꼭 지켜 주세요.') };
+}
+function showExport() {
+  const h = howto(lastExport);
+  $('exlog').textContent = T('sts2-recovered.zip 을 내려받았습니다. (파일 {0}개)', lastExport.n);
+  $('howto').hidden = false;
+  $('howto').innerHTML = '<b>' + T('넣는 방법') + '</b><ol>' + h.steps.map(s => '<li>' + esc(s).replace(/\n\s*(.+)$/, '<br><code>$1</code>') + '</li>').join('') + '</ol><small>' + esc(h.note) + '</small>';
+}
 $('export').onclick = () => {
   try {
     const dest = { modded: $('modded').value === '1', profile: Number($('profile').value) };
     const ex = Rescue.exportFiles(state, result, dest);
-    const acct = state.account || '<계정번호>';
-    const steps = [
-      'Steam 라이브러리에서 Slay the Spire 2 오른쪽 클릭 → 속성 → 일반 → "Steam 클라우드"를 끕니다.',
-      `지금 쓰는 저장 폴더를 다른 곳에 복사해 둡니다. (%APPDATA%\\SlayTheSpire2)`,
-      `내려받은 zip을 풀고, 안에 든 ${dest.modded ? 'modded' : 'profile' + dest.profile} 폴더를 아래 위치에 덮어씁니다.\n   %APPDATA%\\SlayTheSpire2\\steam\\${acct}\\`,
-      '게임을 켜서 기록을 확인하고 종료합니다.',
-      'Steam 클라우드를 다시 켭니다. 충돌 창이 뜨면 "로컬 파일"을 고릅니다.',
-    ];
-    const note = '클라우드를 끄지 않고 덮어쓰면 게임을 켤 때 Steam에 있던 예전 파일로 되돌아갑니다. 순서를 꼭 지켜 주세요.';
-    ex.entries.push({ name: '읽어주세요.txt', text: '슬더스2 기록 복구 파일\r\n\r\n' + steps.map((s, i) => (i + 1) + '. ' + s.replace(/\n/g, '\r\n')).join('\r\n') + '\r\n\r\n' + note + '\r\n' });
+    const x = { dest, acct: state.account, n: 0 }, h = howto(x);
+    ex.entries.push({ name: T('읽어주세요.txt'), text: T('슬더스2 기록 복구 파일') + '\r\n\r\n' + h.steps.map((s, i) => (i + 1) + '. ' + s.replace(/\n/g, '\r\n')).join('\r\n') + '\r\n\r\n' + h.note + '\r\n' });
     const url = URL.createObjectURL(new Blob([Rescue.zip(ex.entries)], { type: 'application/zip' }));
     const a = document.createElement('a'); a.href = url; a.download = 'sts2-recovered.zip'; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-    $('exlog').textContent = `sts2-recovered.zip 을 내려받았습니다. (파일 ${ex.entries.length}개)`;
-    $('howto').hidden = false;
-    $('howto').innerHTML = '<b>넣는 방법</b><ol>' + steps.map(s => '<li>' + esc(s).replace(/\n\s*(.+)$/, '<br><code>$1</code>') + '</li>').join('') + '</ol><small>' + esc(note) + '</small>';
+    x.n = ex.entries.length; lastExport = x; said.delete($('exlog'));
+    showExport();
     $('howto').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  } catch (err) { $('exlog').textContent = '만들지 못했습니다: ' + err.message; }
+  } catch (err) { lastExport = null; say($('exlog'), () => T('만들지 못했습니다: {0}', err.message)); }
 };
-refresh();
+// A language change puts the page's own texts back first; then everything the script wrote is worded again.
+I18N.onChange(() => {
+  refresh();
+  for (const [el, f] of said) el.textContent = f();
+  showTooNew();
+  if (state) render();
+  if (lastExport) showExport();
+});
+I18N.start();
 route();
 </script>
 </body></html>
