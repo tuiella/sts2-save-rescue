@@ -44,6 +44,9 @@ const PAGE = `<!doctype html>
   button.pick{background:#232830;color:#e9e3d2;border-color:#e0b85a;font-weight:300;text-align:left;margin:10px 0 0}
   button.pick b{color:#e0b85a} button.pick span{font-size:14px;color:#a9a393}
   form button{margin-top:12px}
+  input[type=email],textarea{font:inherit;width:100%;box-sizing:border-box;background:#1c2027;border:1px solid #39404b;border-radius:8px;color:inherit;padding:10px 12px;margin-top:8px}
+  textarea{min-height:96px;resize:vertical}
+  .tick{display:block;margin-top:8px;color:#a9a393} .tick input{margin-right:6px}
 </style></head><body><main>
 <h1>슬더스2 프로필 보내기</h1>
 <p class="sub">기록이 사라진 프로필을 살릴 수 있는지 확인하기 위한 페이지입니다.</p>
@@ -89,7 +92,11 @@ const PAGE = `<!doctype html>
 <input type="text" id="f_code" maxlength="6" inputmode="numeric" pattern="[0-9]{6}" autocomplete="off" placeholder="예: 482913"
   style="text-align:center;letter-spacing:4px;font-weight:700;font-size:20px">
 <small>직접 정한 이 숫자로 나중에 복구 파일을 내려받습니다. 생일이나 123456처럼 남이 맞히기 쉬운 숫자는 피해 주세요.</small>
-<input type="text" id="f_nick" maxlength="30" placeholder="닉네임 (누구 것인지 구분용, 선택)">
+<input type="text" id="f_nick" maxlength="30" placeholder="닉네임 (누구 것인지 구분용, 선택)" style="margin-top:12px">
+<input type="email" id="f_mail" maxlength="100" autocomplete="email" placeholder="연락받으실 이메일 (특이사항 발생 시 문의용, 선택)">
+<label for="f_tell" class="tick"><input type="checkbox" id="f_tell"> 복구가 끝나면 이 이메일로 알림 받기</label>
+<label for="f_sym" style="display:block;margin-top:12px"><b>증상 설명</b> (선택)</label>
+<textarea id="f_sym" maxlength="1000" placeholder="언제부터, 무엇을 한 뒤에, 무엇이 안 보이는지 적어 주세요. 예: 어제 베타에서 정식 버전으로 바꾼 뒤 승패 기록이 0으로 나옵니다."></textarea>
 <div id="ts" style="margin-top:10px"></div>
 <button id="send" disabled>보내기</button>
 <small id="hint"></small>
@@ -107,8 +114,8 @@ const PAGE = `<!doctype html>
 <div class="keep"><b>이 코드를 잊지 마세요.</b> 글이나 쪽지로 이 코드를 알려 주세요. 보낸 파일은 7일 뒤 자동으로 삭제됩니다. 복구가 끝나면 <a id="rlink" href="/r" style="color:inherit">복구 파일 받기</a> 페이지에서 같은 코드로 내려받습니다. 복구 파일은 준비된 때부터 24시간 동안만 받을 수 있습니다.</div></div>
 
 <div class="box"><small>
-<b>무엇이 전송되나요?</b> 보내기를 누르기 전에는 아무것도 전송되지 않습니다. 고른 폴더 안의 슬더스2 저장 파일(진행도, 판별 기록, 설정)과 게임 로그, 모드 설명 파일만 전송됩니다. 다른 게임의 파일과 스크린샷은 보내지 않습니다. 폴더 이름에는 Steam 계정 번호(숫자)가, 로그에는 Windows 사용자 이름이 들어 있을 수 있습니다. 비밀번호나 결제 정보는 이 폴더들에 없습니다.<br>
-<b>어떻게 쓰이나요?</b> 관리자만 내려받을 수 있고, 복구에 씁니다. 복구가 확인되면 Steam 계정 번호처럼 누구인지 알 수 있는 정보를 지운 사본만 남기고 삭제하며, 남긴 사본은 도구의 버그를 고칠 때 참고할 수 있습니다. 다른 폴더를 잘못 골랐다면 전송 전에 창을 닫으면 됩니다.
+<b>무엇이 전송되나요?</b> 보내기를 누르기 전에는 아무것도 전송되지 않습니다. 고른 폴더 안의 슬더스2 저장 파일(진행도, 판별 기록, 설정)과 게임 로그, 모드 설명 파일만 전송됩니다. 다른 게임의 파일과 스크린샷은 보내지 않습니다. 폴더 이름에는 Steam 계정 번호(숫자)가, 로그에는 Windows 사용자 이름이 들어 있을 수 있습니다. 비밀번호나 결제 정보는 이 폴더들에 없습니다. 이메일과 증상 설명은 적은 경우에만 함께 전송됩니다.<br>
+<b>어떻게 쓰이나요?</b> 관리자만 내려받을 수 있고, 복구에 씁니다. 이메일은 문의와 완료 알림에만 쓰고, 보낸 때부터 7일 뒤 삭제됩니다. 복구가 확인되면 Steam 계정 번호처럼 누구인지 알 수 있는 정보를 지운 사본만 남기고 삭제하며, 남긴 사본은 도구의 버그를 고칠 때 참고할 수 있습니다. 다른 폴더를 잘못 골랐다면 전송 전에 창을 닫으면 됩니다.
 </small></div>
 
 <input type="file" id="pick0" webkitdirectory multiple hidden>
@@ -211,6 +218,15 @@ $('send').onclick = async () => {
       $('log' + s).textContent = '전송 완료.';
     }
     $('bar').value = 1; $('log').textContent = '전송이 끝났습니다.';
+    // What the sender wrote goes separately from the files; a failure here does not undo the upload.
+    const mail = $('f_mail').value.trim(), sym = $('f_sym').value.trim();
+    if (mail || sym) {
+      try {
+        const r = await fetch('/info?k=' + encodeURIComponent(KEY), { method: 'POST', headers: { 'content-type': 'application/json', 'x-own': OWN, 'x-pass': pass },
+          body: JSON.stringify({ id: group, answers: { email: mail, notify: mail && $('f_tell').checked ? 'yes' : 'no', symptom: sym } }) });
+        if (!r.ok) throw new Error(((await r.json().catch(() => ({}))).error) || ('서버 오류 ' + r.status));
+      } catch (err) { $('log').textContent = '파일은 전송됐지만 이메일과 증상 설명은 전달되지 않았습니다: ' + err.message; }
+    }
     $('code').textContent = group; $('rlink').href = '/r/' + group; $('done').style.display = 'block';
     $('done').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
@@ -572,8 +588,11 @@ export default {
       const id = /^[0-9A-F]{6}$/.test(body.id || '') ? body.id
         : Array.from(crypto.getRandomValues(new Uint8Array(3)), b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
       if ((await env.DROP.list({ prefix: 'info:' })).keys.length >= 200) return json({ error: '접수함이 가득 찼습니다. 글로 알려 주세요' }, 429);
+      // Words sent for a code that someone else holds are refused, so nobody can replace another sender's contact.
+      const holder = /^[0-9A-F]{6}$/.test(body.id || '') ? await env.DROP.get('own:' + id) : null;
+      if (holder && holder !== (req.headers.get('x-own') || '')) return json({ error: '이 복구 코드는 이미 사용 중입니다' }, 409);
       const a = {};
-      for (const [key, v] of Object.entries(body.answers || {}).slice(0, 12)) a[String(key).slice(0, 20)] = String(v).slice(0, 200);
+      for (const [key, v] of Object.entries(body.answers || {}).slice(0, 12)) a[String(key).slice(0, 20)] = String(v).slice(0, key === 'symptom' ? 1000 : 200);
       await env.DROP.put('info:' + id, JSON.stringify({ at: new Date().toISOString(), answers: a }), { expirationTtl: KEEP_UPLOAD });
       return json({ id });
     }
