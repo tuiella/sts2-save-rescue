@@ -316,9 +316,9 @@ Automatic and manual recovery send no files out. The recovery tool downloads a r
 @= 쓰인 것들
 What is used
 使用的素材
-@= 글꼴: 게임이 쓰는 것과 같은 글꼴입니다. 한국어 경기천년바탕(경기도), 영어 Kreon, 중국어 Source Han Serif SC(思源宋体). 영어와 중국어 글꼴은 SIL 오픈 폰트 라이선스로 배포됩니다.
-Fonts: the same ones the game uses. Korean Gyeonggi Cheonnyeon Batang (Gyeonggi Province), English Kreon, Chinese Source Han Serif SC. The English and Chinese fonts are distributed under the SIL Open Font License.
-字体：与游戏使用的字体相同。韩语 Gyeonggi Batang（京畿道），英语 Kreon，中文 思源宋体（Source Han Serif SC）。英语和中文字体以 SIL 开放字体许可证发布。
+@= 글꼴: 게임이 쓰는 것과 같은 글꼴입니다. 한국어 경기천년바탕(경기도), 영어 Kreon, 중국어 Source Han Serif SC(思源宋体), 일본어 Noto Sans CJK JP. 영어·중국어·일본어 글꼴은 SIL 오픈 폰트 라이선스로 배포됩니다.
+Fonts: the same ones the game uses. Korean Gyeonggi Cheonnyeon Batang (Gyeonggi Province), English Kreon, Chinese Source Han Serif SC, Japanese Noto Sans CJK JP. The English, Chinese and Japanese fonts are distributed under the SIL Open Font License.
+字体：与游戏使用的字体相同。韩语 Gyeonggi Batang（京畿道），英语 Kreon，中文 思源宋体（Source Han Serif SC），日语 Noto Sans CJK JP。英语、中文和日语字体以 SIL 开放字体许可证发布。
 @= 그림: Slay the Spire 2의 게임 내 그림. 권리는 Mega Crit에 있습니다.
 Images: in-game art of Slay the Spire 2. Rights belong to Mega Crit.
 图片：Slay the Spire 2 的游戏内图片，版权归 Mega Crit 所有。
@@ -734,3 +734,405 @@ Effective 22 December 2026
 @= <a href="/contact">Contact us</a> 화면에서 로그인 없이 글을 보낼 수 있습니다. 이때 적은 내용과 답장받을 곳(적었다면), 붙인 게임 로그를 받습니다. 로그에 들어 있는 Windows 사용자 이름과 Steam 계정 번호는 보내기 전에 가립니다. 관리자만 읽고 답변과 문제 해결에만 쓰며, 30일 뒤 자동으로 삭제됩니다. 이 화면도 Cloudflare Turnstile을 쓰고, 악용 방지를 위한 값은 4번과 같이 다룹니다.
 You can send a message without signing in on the <a href="/contact">Contact us</a> page. We then receive what you wrote, where to reply (if you gave it), and the game log you attached. Your Windows user name and Steam account number in the log are covered before sending. Only the maintainer reads it, only to answer you and fix the problem, and it is deleted automatically after 30 days. That page also uses Cloudflare Turnstile, and the value kept to prevent abuse is handled as described in section 4.
 您可以在 <a href="/contact">Contact us</a> 页面无需登录直接留言。届时我们会收到您填写的内容、回复方式（如有填写）以及附上的游戏日志。日志中的 Windows 用户名和 Steam 账号编号会在发送前被遮盖。只有管理员阅读，仅用于回复和解决问题，30 天后自动删除。该页面同样使用 Cloudflare Turnstile，防滥用的值按第 4 条处理。
+@= 프로필이 저장되는 구조를 그림으로 보기
+See how profiles are stored, in pictures
+看图了解档案的保存方式
+@= ← 복구원리로
+← How it works
+← 恢复原理
+@= 프로필 저장 구조
+How profiles are stored
+档案的保存方式
+@= 모드와 게임 버전에 따라 프로필이 어디에, 어떤 모양으로 저장되는지 그림으로 설명합니다.
+Pictures of where a profile is stored, and in what shape, depending on mods and the game version.
+用图说明：随着模组和游戏版本的不同，档案保存在哪里、是什么格式。
+@= 모드를 처음 켜면 프로필이 둘로 나뉩니다
+Turning mods on for the first time splits the profile in two
+第一次开启模组时，档案会分成两份
+@= 한 플레이어가 두 프로필 폴더를 오가는 모습
+One player moving between two profile folders
+一名玩家在两个档案文件夹之间来回
+@= 플레이어는 한 명이고, 모드를 켜고 끌 때마다 profile1과 modded/profile1 사이를 오가며 그때 쓰는 폴더에만 기록이 쌓인다.
+There is one player; each time mods are turned on or off, play moves between profile1 and modded/profile1, and records build up only in the folder in use.
+玩家只有一个；每次开关模组，游玩就在 profile1 和 modded/profile1 之间切换，记录只累积在当时使用的文件夹里。
+@= 시간 →
+Time →
+时间 →
+@= 모드 켜고 플레이
+Playing with mods
+开启模组游玩
+@= 모드를 처음 켬
+Mods on, first time
+第一次开启模组
+@= 모드를 끔
+Mods off
+关闭模组
+@= 모드를 다시 켬
+Mods on again
+再次开启模组
+@= 30승
+30 wins
+30胜
+@= 30승 그대로
+still 30 wins
+仍是30胜
+@= 34승
+34 wins
+34胜
+@= 34승 그대로
+still 34 wins
+仍是34胜
+@= 복제본, 30승
+Copy, 30 wins
+副本，30胜
+@= 41승
+41 wins
+41胜
+@= 41승 그대로
+still 41 wins
+仍是41胜
+@= 45승
+45 wins
+45胜
+@= 지금 기록이 쌓이는 폴더
+Folder getting the records now
+当前累积记录的文件夹
+@= 멈춰 있는 폴더
+Folder standing still
+停着不动的文件夹
+@= 모드를 켜거나 꺼서 폴더가 바뀜
+Mods turned on or off: the folder changes
+开关模组，文件夹随之切换
+@= 게임은 실행할 때마다 폴더 하나만 읽고 씁니다. 모드가 하나라도 켜져 있으면 <code>modded/profile1</code>, 아니면 <code>profile1</code>입니다. 플레이어는 한 명이지만 기록은 그때 쓰는 폴더에만 쌓입니다. 복제는 처음 한 번뿐이라, 한쪽에서 한 판은 다른 쪽에 반영되지 않습니다.
+Each time it starts, the game reads and writes one folder only. With any mod on it is <code>modded/profile1</code>; otherwise <code>profile1</code>. There is one player, but records build up only in the folder in use. The copy is made once, the first time, so a run played on one side never shows on the other.
+游戏每次启动只读写一个文件夹。只要开启了任何模组就是 <code>modded/profile1</code>，否则是 <code>profile1</code>。玩家只有一个，但记录只累积在当时使用的文件夹里。复制只在第一次进行一次，所以在一边打的对局不会出现在另一边。
+@= 프로필 2번과 3번도 같은 구조입니다.
+Profiles 2 and 3 have the same layout.
+档案2和档案3也是同样的结构。
+@= 버전마다 파일 안의 모양이 다릅니다
+The inside of the file differs by version
+不同版本的文件内部格式不同
+@= 형식 24와 형식 27, 올라갈 때
+Format 24 and format 27, going up
+格式24与格式27，升级时
+@= 정식판 파일은 캐릭터마다 승패를 한 묶음으로 적고 베타판 파일은 여섯 칸으로 나눠 적으며, 올라갈 때 한 묶음이 일반 혼자 칸으로 옮겨진다.
+The stable file keeps one set of wins and losses per character and the beta file splits it into six slots; going up, the one set moves into the Standard solo slot.
+正式版文件为每个角色记一组胜负，测试版文件把它分成六格；升级时，这一组会移到标准单人格。
+@= 정식판이 쓴 파일
+Stable-version file
+正式版写入的文件
+@= 베타판이 쓰는 파일
+Beta-version file
+测试版使用的文件
+@= 베타판을 켜면 옮김
+Moved when beta starts
+启动测试版时移入
+@= 78승 246패
+78 W, 246 L
+78胜 246负
+@= 캐릭터마다 승패 한 묶음
+One set per character
+每个角色一组胜负
+@= 혼자, 멀티, 모든 모드가 합쳐짐
+Solo, multiplayer, every mode together
+单人、多人、所有模式都合在一起
+@= 혼자
+Solo
+单人
+@= 멀티
+Multi
+多人
+@= 일반
+Standard
+标准
+@= 0승 0패
+0 W, 0 L
+0胜 0负
+@= 블리츠
+Blitz
+闪击
+@= 드레드
+Dread
+恐惧
+@= 정식판은 캐릭터마다 승패를 한 묶음으로 적습니다. 베타판은 같은 기록을 일반, 블리츠, 드레드와 혼자, 멀티로 나눠 여섯 칸에 적습니다. 정식판에서 베타판으로 올라가면 게임이 한 묶음을 일반 혼자 칸으로 옮겨 주기 때문에 잃는 기록이 없습니다.
+The stable version keeps one set of wins and losses per character. The beta version splits the same record by Standard, Blitz and Dread and by solo and multiplayer, into six slots. Going from stable up to beta, the game moves the one set into the Standard solo slot, so nothing is lost.
+正式版为每个角色记一组胜负。测试版把同样的记录按标准、闪击、恐惧以及单人、多人分成六格。从正式版升到测试版时，游戏会把这一组移到标准单人格，所以不会丢失记录。
+@= 버전을 내리면 승패가 0이 됩니다
+Going down a version sets wins and losses to 0
+降低版本后胜负会变成0
+@= 내려갈 때 승패가 0이 되는 과정
+How wins and losses become 0 when going down
+降级时胜负变成0的过程
+@= 베타판 파일의 여섯 칸은 정식판이 모르는 칸이라 저장할 때 빠지고, 정식판의 승패 자리는 받은 값이 없어 0승 0패가 된다.
+The six slots of the beta file are unknown to the stable version and drop out on save; its own wins and losses place gets no value and becomes 0 wins, 0 losses.
+测试版文件的六格是正式版不认识的，保存时被丢掉；正式版自己的胜负位置得不到数值，变成0胜0负。
+@= 베타판이 쓴 파일
+Beta-version file
+测试版写入的文件
+@= 정식판이 다시 쓴 파일
+Re-saved by stable
+正式版重写的文件
+@= 옮기는 기능 없음
+No way to move it
+没有移回的功能
+@= 70승 200패
+70 W, 200 L
+70胜 200负
+@= 12승 35패
+12 W, 35 L
+12胜 35负
+@= 6승 14패
+6 W, 14 L
+6胜 14负
+@= 4승 10패
+4 W, 10 L
+4胜 10负
+@= 받은 값이 없어 0으로 채움
+No value received, so filled with 0
+没有收到数值，填为0
+@= 여섯 칸은 저장할 때 빠짐
+The six slots drop out on save
+六格在保存时被丢掉
+@= 정식판에는 여섯 칸을 한 묶음으로 되돌리는 기능이 없습니다. 정식판은 모르는 칸을 버리고, 비어 있는 한 묶음 자리를 0으로 채워 다시 저장합니다. 판을 하지 않고 정식판을 한 번 켜기만 해도 일어납니다.
+The stable version has no way to turn six slots back into one set. It drops the slots it does not know, fills the empty set with 0 and saves again. This happens just by starting the stable version once, without playing a run.
+正式版没有把六格合回一组的功能。它丢掉不认识的格子，把空着的那一组填成0，然后重新保存。不用打一局，只要启动一次正式版就会发生。
+@= 베타판으로 돌아와도 기록은 돌아오지 않습니다
+Going back to beta does not bring the record back
+回到测试版，记录也不会回来
+@= 버전을 내렸다 올렸을 때의 순서
+The order of events when going down and back up
+降级再升级时的顺序
+@= 베타판 파일을 정식판이 읽어 0승 0패로 다시 저장하고, 베타판을 다시 켜면 그 0승 0패를 그대로 변환해 기록이 돌아오지 않는다.
+The stable version reads the beta file and saves it again as 0 wins, 0 losses; starting beta again converts that 0 as it is, so the record does not come back.
+正式版读取测试版文件后以0胜0负重新保存；再次启动测试版时原样转换这个0，所以记录不会回来。
+@= 베타판 파일
+Beta file
+测试版文件
+@= 92승 259패
+92 W, 259 L
+92胜 259负
+@= 정식판 실행
+Stable version starts
+启动正式版
+@= 여섯 칸을 버리고 저장
+Drops six slots, saves
+丢掉六格后保存
+@= 정식판 파일
+Stable file
+正式版文件
+@= 베타판 실행
+Beta version starts
+启动测试版
+@= 0승 0패를 그대로 변환
+Converts 0 W, 0 L as it is
+原样转换0胜0负
+@= 베타판은 0승 0패가 된 파일을 다시 올려 변환합니다. 사라진 승패는 판 기록 파일을 다시 세어야 되살릴 수 있고, 이 사이트의 복구가 그 일을 합니다.
+The beta version takes the file that now says 0 wins, 0 losses and converts it up again. The lost wins and losses come back only by counting the run history files again, which is what the recovery on this site does.
+测试版只是把已经变成0胜0负的文件重新升级转换。丢失的胜负只能通过重新统计对局记录文件来找回，本站的恢复做的就是这件事。
+@= 항목별로 보면
+Item by item
+逐项对照
+@= 올라갈 때 (정식판에서 베타판)
+Going up (stable to beta)
+升级时（正式版到测试版）
+@= 내려갈 때 (베타판에서 정식판)
+Going down (beta to stable)
+降级时（测试版到正式版）
+@= 승, 패, 연승, 최단 승리 시간, 배지
+Wins, losses, streaks, fastest win, badges
+胜、负、连胜、最快胜利时间、徽章
+@= <span class="pill mint">유지</span> 일반 혼자 칸으로 옮겨짐
+<span class="pill mint">Kept</span> Moved into the Standard solo slot
+<span class="pill mint">保留</span> 移到标准单人格
+@= <span class="pill orange">0이 됨</span> 옮기는 기능이 없음
+<span class="pill orange">Becomes 0</span> No way to move it
+<span class="pill orange">变成0</span> 没有移回的功能
+@= 멀티, 블리츠, 드레드로 쌓은 승패
+Wins and losses from multiplayer, Blitz and Dread
+多人、闪击、恐惧累积的胜负
+@= 정식판 파일에는 구분이 없어 일반 혼자 칸에 섞여 들어감
+The stable file does not tell them apart, so they go into the Standard solo slot together
+正式版文件不区分这些，会一起并入标准单人格
+@= <span class="pill orange">버려짐</span> 정식판이 모르는 칸
+<span class="pill orange">Dropped</span> Slots the stable version does not know
+<span class="pill orange">丢弃</span> 正式版不认识的格子
+@= 최고 승리 승천
+Highest ascension won
+最高胜利进阶
+@= 최고 승천 값으로 추정해 새로 채움
+Filled in anew, estimated from the highest ascension
+根据最高进阶推算后新填入
+@= <span class="pill orange">버려짐</span> 정식판에 없는 칸
+<span class="pill orange">Dropped</span> A slot the stable version does not have
+<span class="pill orange">丢弃</span> 正式版没有的格子
+@= 해금, 도감, 카드와 전투 통계, 플레이 시간
+Unlocks, compendium, card and combat stats, playtime
+解锁、图鉴、卡牌与战斗统计、游玩时间
+@= 유지
+Kept
+保留
+@= 판 기록 파일
+Run history files
+对局记录文件
+@= 그대로
+As they are
+原样
+@= 사라지는 원인
+Why records vanish
+丢失的原因
+@= 사이트 복구 원리
+How the site recovers
+网站恢复原理
+@= 모드 원리
+How the mod works
+模组原理
+@= 사이트의 복구 원리
+How the site recovers records
+网站的恢复原理
+@= 기록이 사라지는 원인
+Why records vanish
+记录丢失的原因
+@= 사라진 기록을 되찾는 방법은 <a href="#how">사이트 복구 원리</a>에, 다시 사라지지 않게 하는 방법은 <a href="#mod">모드 원리</a>에 있습니다.
+How to get lost records back is in <a href="#how">How the site recovers</a>; how to keep them from vanishing again is in <a href="#mod">How the mod works</a>.
+找回丢失记录的方法见<a href="#how">网站恢复原理</a>，防止再次丢失的方法见<a href="#mod">模组原理</a>。
+@= 버전 지킴이 모드가 버전을 오갈 때 승패 기록을 지키는 방법입니다.
+How the Version Save Keeper mod keeps win and loss records when you switch versions.
+“版本存档守护”模组在切换版本时保住胜负记录的方法。
+@= 게임이 파일을 읽기 전에 먼저 움직입니다
+It acts before the game reads the file
+在游戏读取文件之前先行动
+@= 모드가 있을 때 버전을 내렸다 올리는 순서
+The order of events when going down and back up with the mod
+装了模组时降级再升级的顺序
+@= 정식판이 파일을 읽기 전에 모드가 베타판 원본을 보관하고 형식을 바꿔 승패가 유지되며, 베타판으로 돌아오면 보관한 칸을 되돌린다.
+Before the stable version reads the file, the mod keeps the beta original and changes the format so wins and losses stay; back on beta, it puts the kept slots back.
+在正式版读取文件之前，模组保管测试版原件并转换格式，胜负得以保留；回到测试版后，再把保管的格子放回去。
+@= 모드가 먼저 형식을 바꿈
+Mod converts the format first
+模组先转换格式
+@= 모드가 보관본을 되돌림
+Mod puts the kept copy back
+模组放回保管的内容
+@= 모드 보관함, 베타판 원본
+Mod storage: beta original
+模组保管处：测试版原件
+@= 원본을 보관
+Keeps the original
+保管原件
+@= 나머지 칸을 되돌림
+Puts the other slots back
+放回其余的格子
+@= 모드는 게임이 저장 파일을 읽기 직전에 모든 프로필의 파일 형식을 확인합니다. 파일이 지금 켠 게임보다 새 형식이면 원본을 보관하고, 게임이 읽을 수 있는 형식으로 바꿔 둡니다. 그래서 정식판이 여섯 칸을 버려도 승패가 0이 되지 않습니다.
+Right before the game reads the save file, the mod checks the file format of every profile. If a file is in a newer format than the game you started, it keeps the original and rewrites the file in a format the game can read. So wins and losses do not become 0 even though the stable version drops the six slots.
+模组在游戏读取存档文件之前，检查所有档案的文件格式。如果文件的格式比当前启动的游戏更新，就保管原件，并把文件改成游戏能读的格式。所以即使正式版丢掉六格，胜负也不会变成0。
+@= 모드가 하는 일
+What the mod does
+模组做的事
+@= 베타판 파일로 정식판을 켜면, 원본을 보관한 뒤 일반 혼자 칸의 승패를 정식판 형식으로 옮겨 적습니다.
+When you start the stable version on a beta file, it keeps the original, then writes the Standard solo wins and losses in the stable format.
+用测试版文件启动正式版时，先保管原件，再把标准单人格的胜负按正式版格式写入。
+@= 베타판으로 돌아오면, 보관해 둔 멀티, 블리츠, 드레드 칸을 되돌리고 정식판에서 한 판을 더합니다.
+When you come back to beta, it puts the kept multiplayer, Blitz and Dread slots back and adds the runs played on stable.
+回到测试版时，放回保管的多人、闪击、恐惧各格，并加上在正式版打的对局。
+@= 승패가 줄어든 파일을 만나면, 보관해 둔 기록과 합쳐 되돌립니다.
+When it meets a file whose wins and losses went down, it adds the kept record back.
+遇到胜负减少的文件时，与保管的记录合并后恢复。
+@= 파일을 바꾸기 전에 원래 파일을 따로 남깁니다. 최근 20개까지 보관합니다.
+Before changing a file, it sets the original aside. The latest 20 are kept.
+修改文件之前，先把原文件另存。保留最近的20个。
+@= 보관본은 <code>SlayTheSpire2\VersionSaveKeeper</code> 폴더에 프로필별로 둡니다.
+Kept copies go in the <code>SlayTheSpire2\VersionSaveKeeper</code> folder, one per profile.
+保管的副本按档案存放在 <code>SlayTheSpire2\VersionSaveKeeper</code> 文件夹。
+@= 플레이 시간이 보관본보다 적은 파일은 옛 사본으로 보고 건드리지 않습니다.
+A file with less playtime than the kept copy is taken for an old copy and left alone.
+游玩时间比保管副本少的文件会被视为旧副本，不做改动。
+@= 모드가 모르는 새 형식은 보관만 하고 바꾸지 않습니다.
+A new format the mod does not know is kept only, never changed.
+模组不认识的新格式只保管，不修改。
+@= 모드가 못 하는 일
+What the mod cannot do
+模组做不到的事
+@= 모드를 넣기 전에 이미 사라진 기록은 되살리지 못합니다. 먼저 <a href="#home">이 사이트에서 복구</a>한 뒤 쓰세요.
+It cannot bring back records that were lost before the mod was installed. <a href="#home">Recover them on this site</a> first, then use the mod.
+模组无法找回安装之前已经丢失的记录。请先<a href="#home">在本站恢复</a>，再使用模组。
+@= 정식판에는 칸이 하나뿐이라, 정식판에서 한 멀티 판은 베타판으로 돌아와도 일반 혼자 칸에 더해집니다.
+The stable version has only one slot, so multiplayer runs played on stable are added to the Standard solo slot even after you return to beta.
+正式版只有一格，所以在正式版打的多人对局，回到测试版后也会加到标准单人格。
+@= 기록을 찾는 네 곳
+Four places records are looked for
+查找记录的四个地方
+@= 게임 저장 폴더의 진행도 파일과 백업, Steam 클라우드 폴더의 사본, 판 기록 파일, 따로 복사해 둔 백업 폴더를 모두 읽어서 비교한다.
+The progress file and its backups in the game save folder, copies in the Steam Cloud folder, run history files and backup folders you copied yourself are all read and compared.
+游戏存档文件夹里的进度文件及其备份、Steam 云文件夹里的副本、对局记录文件、自己另外复制的备份文件夹，全部读取后进行比较。
+@= 게임 저장 폴더
+Game save folder
+游戏存档文件夹
+@= 진행도 파일과 그 백업
+Progress file and its backups
+进度文件及其备份
+@= Steam 클라우드 폴더
+Steam Cloud folder
+Steam 云文件夹
+@= 남아 있는 사본
+Copies left there
+留在里面的副本
+@= 판마다 한 개씩
+One per run
+每局一个
+@= 백업 폴더
+Backup folders
+备份文件夹
+@= 따로 복사해 둔 것
+Copies you made yourself
+自己另外复制的
+@= 모두 읽어서 비교
+All read and compared
+全部读取并比较
+@= 승패가 0이 된 뒤에도 예전 기록은 컴퓨터 여러 곳에 남아 있습니다. 복구 도구는 네 곳을 모두 읽습니다. 파일은 이 컴퓨터 안에서만 읽고 어디로도 보내지 않습니다.
+Even after wins and losses become 0, the old records are still in several places on the computer. The recovery tool reads all four. Files are read on this computer only and are sent nowhere.
+胜负变成0之后，以前的记录仍留在电脑的好几个地方。恢复工具会把这四处全部读取。文件只在这台电脑上读取，不会发送到任何地方。
+@= 한 캐릭터의 기록을 다시 맞추는 예
+An example of putting one character's record back together
+重新拼好一个角色记录的例子
+@= 찾은 저장 파일 가운데 기록이 가장 많이 남은 78승 246패 파일을 고르고, 그 뒤에 한 판 27개를 판 기록으로 더해 92승 259패로 복구한다.
+Of the save files found, the one with the most records left, 78 wins and 246 losses, is picked; the 27 runs played after it are added from the run history, giving 92 wins and 259 losses.
+在找到的存档文件中，选出保留记录最多的78胜246负的文件，再用对局记录加上之后打的27局，恢复为92胜259负。
+@= 찾은 저장 파일
+Save files found
+找到的存档文件
+@= 지금 파일
+Current file
+当前文件
+@= 클라우드 사본
+Cloud copy
+云端副本
+@= 41승 120패
+41 W, 120 L
+41胜 120负
+@= 백업 파일
+Backup file
+备份文件
+@= 그 뒤에 한 판
+Runs played after it
+之后打的对局
+@= 판 기록 27개, 14승 13패
+27 run files, 14 W, 13 L
+对局记录27个，14胜 13负
+@= 복구한 파일
+Recovered file
+恢复后的文件
+@= 가장 많은 파일
+Most records
+记录最多
+@= 중복 제거 후 더함
+Deduped, added
+去重后加上
+@= 세부 규칙
+Detailed rules
+详细规则
+@= 복구하러 가기
+Go to recovery
+去恢复
+@= 캐릭터마다 기록이 가장 많이 남은 파일을 고르고, 그 파일 이후에 한 판은 판 기록으로 더합니다. 여러 곳에서 같은 파일이나 같은 판 기록이 나오면 중복을 제거해 한 번만 셉니다.
+For each character it picks the file that holds the most records, and adds the runs played after that file from the run history. When the same file or the same run turns up in several places, duplicates are removed and it is counted once.
+为每个角色选出记录最多的文件，再用对局记录补上该文件之后打的对局。同一个文件或同一局记录在多处出现时，会去除重复，只计一次。

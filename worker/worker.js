@@ -725,7 +725,7 @@ export default {
     if (url.pathname === '/fix') return Response.redirect(url.origin + '/fix/', 302);
     if (env.ASSETS && url.pathname.startsWith('/fix/') && req.method === 'GET') {
       // Each view of the recovery page has an address of its own (/fix/auto ...); all of them are the one page.
-      const view = /^\/fix\/(auto|code|manual|weave|done|how|source|terms|privacy|youth|rules)$/.test(url.pathname);
+      const view = /^\/fix\/(auto|code|manual|weave|done|toonew|why|how|mod|source|terms|privacy|youth|rules)$/.test(url.pathname);
       let res = await env.ASSETS.fetch(view ? new Request(url.origin + '/fix/', req) : req);
       // A plain count of downloads of the rescue tool: a number per day, nothing about who. Never in the way of
       // the download itself. Two downloads in the same instant may be counted as one.
