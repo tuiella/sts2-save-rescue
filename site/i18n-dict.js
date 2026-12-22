@@ -1859,5 +1859,45 @@ const I18N_DICT = {
 "For each character it picks the file that holds the most records, and adds the runs played after that file from the run history. When the same file or the same run turns up in several places, duplicates are removed and it is counted once.",
 "为每个角色选出记录最多的文件，再用对局记录补上该文件之后打的对局。同一个文件或同一局记录在多处出现时，会去除重复，只计一次。",
 "キャラクターごとに記録が最も多く残っているファイルを選び、そのファイルより後のプレイはプレイ履歴から加えます。同じファイルや同じプレイ履歴が複数の場所から見つかった場合は、重複を除いて1回だけ数えます。"
+],
+"모드를 켰더니 전부 초기화됐다면": [
+"If turning mods on wiped everything",
+"如果开启模组后全部被清空",
+"MODを有効にしたら全部初期化されたとき"
+],
+"게임은 모드를 처음 켜는 실행에서 한 번만 일반 프로필을 모드 프로필로 복사합니다. 이 복사가 빠지면 모드 프로필이 빈 상태로 시작해서 플레이 시간, 도감, 해금까지 모두 없어진 것처럼 보입니다. 일반 프로필은 지워지지 않고 <code>profile1</code> 폴더에 그대로 남아 있습니다.": [
+"The game copies the regular profile into the modded profile once only, on the first run with mods on. If that copy is skipped, the modded profile starts empty, so playtime, compendium and unlocks all look gone. The regular profile is not deleted; it is still in the <code>profile1</code> folder.",
+"游戏只在第一次开启模组启动时，把普通档案复制到模组档案一次。如果这次复制被跳过，模组档案就从空白开始，游玩时间、图鉴、解锁看起来全都没了。普通档案不会被删除，仍然留在 <code>profile1</code> 文件夹里。",
+"ゲームは、MODを初めて有効にして起動したときに1回だけ、通常のプロフィールをMOD用のプロフィールへコピーします。このコピーが行われないと、MOD用のプロフィールが空の状態で始まり、プレイ時間、図鑑、アンロックまですべて消えたように見えます。通常のプロフィールは消えず、<code>profile1</code> フォルダーにそのまま残っています。"
+],
+"복사가 빠지는 경우는 이렇습니다.": [
+"The copy is skipped in these cases.",
+"以下情况会跳过复制。",
+"コピーが行われないのは次の場合です。"
+],
+"<code>modded</code> 폴더가 이미 있을 때. 폴더가 비어 있어도 복사하지 않습니다.": [
+"The <code>modded</code> folder already exists. Even an empty one stops the copy.",
+"<code>modded</code> 文件夹已经存在时。即使是空文件夹也不会复制。",
+"<code>modded</code> フォルダーがすでにあるとき。空のフォルダーでもコピーしません。"
+],
+"새 컴퓨터나 재설치 직후처럼 일반 프로필이 아직 이 컴퓨터에 없을 때. 복사가 Steam 클라우드에서 받아 오는 것보다 먼저 일어납니다.": [
+"The regular profile is not on this computer yet, as on a new PC or right after a reinstall. The copy happens before the download from Steam Cloud.",
+"新电脑或刚重装之后，普通档案还不在这台电脑上时。复制发生在从 Steam 云下载之前。",
+"新しいパソコンや再インストール直後のように、通常のプロフィールがまだこのパソコンにないとき。コピーはSteamクラウドからの受け取りより先に行われます。"
+],
+"모드를 설치만 하고 켜지 않은 채 게임을 실행한 적이 있을 때. 그 뒤에 모드를 켜도 복사하지 않습니다.": [
+"The game was once started with mods installed but none turned on. Turning mods on later does not copy.",
+"曾经在安装了模组但没有开启的状态下启动过游戏时。之后再开启模组也不会复制。",
+"MODを入れただけで有効にせずにゲームを起動したことがあるとき。その後でMODを有効にしてもコピーしません。"
+],
+"승패와 연승만 0이고 나머지는 그대로라면 이 경우가 아니고, 아래에서 설명하는 버전 문제입니다.": [
+"If only wins, losses and streaks are 0 and the rest is intact, it is not this case but the version problem explained below.",
+"如果只有胜负和连胜是0、其他都还在，那就不是这种情况，而是下面说明的版本问题。",
+"勝敗と連勝だけが0で他はそのままなら、この場合ではなく、下で説明するバージョンの問題です。"
+],
+"게임 코드(v0.115)를 읽어 확인한 내용입니다.": [
+"Checked by reading the game's code (v0.115).",
+"以上内容是阅读游戏代码（v0.115）确认的。",
+"ゲームのコード（v0.115）を読んで確認した内容です。"
 ]
 };
