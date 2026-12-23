@@ -507,6 +507,18 @@ async function looksLikeSaves(body) {
   } catch { return false; }
 }
 
+// ---- A word to the maintainer when something arrives (a Discord webhook, set as the secret NOTIFY_URL) ----
+// Only what is needed to know that there is something to look at: never an email address, an account number or a file.
+// What a sender typed is shown as plain text, cannot mention anyone, and a failure here never touches the request.
+const plain = (t, n) => String(t || '').replace(/[`\r\n]+/g, ' ').replace(/@/g, '@\u200b').slice(0, n);
+async function notify(env, text) {
+  if (!/^https:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[\w-]+$/.test(env.NOTIFY_URL || '')) return;
+  try {
+    await fetch(env.NOTIFY_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(3000),
+      body: JSON.stringify({ content: text.slice(0, 1800), allowed_mentions: { parse: [] } }) });
+  } catch { /* the request itself is already stored */ }
+}
+
 export default {
   // Every page gets the visit-counting beacon when a token is set; the recovery page adds its own (with its policy).
   async fetch(req, env) {
@@ -575,6 +587,8 @@ export default {
       const at = new Date().toISOString(), lang = ['ko', 'en', 'zh'].includes(b.lang) ? b.lang : '';
       await env.DROP.put('msg:' + id, JSON.stringify({ at, lang, reply, text, log }),
         { metadata: { at, who, lang, chars: text.length, log: log.length, reply: !!reply }, expirationTtl: KEEP_MSG });
+      await notify(env, '**새 문의 ' + id + '**' + (lang ? ' (' + lang + ')' : '') + ' · 답장 주소: ' + (reply ? '있음' : '없음') + ' · 로그: ' + (log.trim() ? '있음' : '없음')
+        + (text ? '\n`' + plain(text, 300) + '`' : ''));
       return json({ id });
     }
 
@@ -594,6 +608,8 @@ export default {
       const a = {};
       for (const [key, v] of Object.entries(body.answers || {}).slice(0, 12)) a[String(key).slice(0, 20)] = String(v).slice(0, key === 'symptom' ? 1000 : 200);
       await env.DROP.put('info:' + id, JSON.stringify({ at: new Date().toISOString(), answers: a }), { expirationTtl: KEEP_UPLOAD });
+      await notify(env, '**복구 요청 ' + id + '** 에 적은 내용\n연락 이메일: ' + (a.email ? '있음' : '없음') + ' · 완료 알림: ' + (a.email && a.notify === 'yes' ? '원함' : '원하지 않음')
+        + (a.symptom ? '\n증상: `' + plain(a.symptom, 300) + '`' : ''));
       return json({ id });
     }
 
@@ -619,6 +635,10 @@ export default {
       if (!owner && await bump(env, 'rl:code:' + who + ':' + day(), 86400) > LIMIT.codes) return json({ error: TOO_MANY }, 429);
       await bump(env, 'rl:part:' + who + ':' + day(), 86400);
       if (!owner) await env.DROP.put('own:' + id, own, { expirationTtl: KEEP_UPLOAD });
+      if (!owner) {
+        let nick = ''; try { nick = decodeURIComponent(req.headers.get('x-note') || ''); } catch {}
+        await notify(env, '**새 복구 요청 ' + id + '**' + (nick ? ' · 닉네임 `' + plain(nick, 40) + '`' : '') + '\n파일이 들어오기 시작했습니다. 다 받은 뒤 접수함에서 확인하세요.');
+      }
       const part = Math.min(99, Math.max(1, Number(req.headers.get('x-part') || 1) | 0));
       let note = '';
       try { note = decodeURIComponent(req.headers.get('x-note') || '').slice(0, 80); } catch {}
